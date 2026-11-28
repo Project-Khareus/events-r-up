@@ -12,12 +12,22 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch";
 import { Card } from "@/components/ui/card";
 import { toast } from "sonner";
-import { Loader2, Image as ImageIcon, Calendar } from "lucide-react";
+import { Loader2, Image as ImageIcon, Calendar, CheckCircle2, AlertCircle } from "lucide-react";
 import EventGalleryUpload from "@/components/events/EventGalleryUpload";
 import LocationAutocomplete from "@/components/shared/LocationAutocomplete";
 import CountrySelect from "@/components/shared/CountrySelect";
 import ComingSoonCountryDialog from "@/components/shared/ComingSoonCountryDialog";
 import { isLiveCountry } from "@/lib/countries";
+
+// Unsent form contents are kept in this browser so a reload or a closed tab
+// (common on phones after picking a photo) doesn't lose the event.
+const DRAFT_KEY = "khareus:create-event-draft";
+const readDraft = () => {
+  try { return JSON.parse(localStorage.getItem(DRAFT_KEY) || "null"); } catch { return null; }
+};
+const clearDraft = () => {
+  try { localStorage.removeItem(DRAFT_KEY); } catch { /* storage unavailable */ }
+};
 
 const THEMES = ["Music", "Food & Drink", "Business", "Arts & Culture", "Sports", "Community", "Party", "Education", "Other"];
 
@@ -27,7 +37,10 @@ export default function CreateEvent() {
   const [isLoading, setIsLoading] = useState(false);
   const [user, setUser] = useState(null);
   
-  const [formData, setFormData] = useState({
+  const [draft] = useState(readDraft);
+  const [submitError, setSubmitError] = useState("");
+  const [submitted, setSubmitted] = useState(null);
+  const [formData, setFormData] = useState(() => draft?.formData || {
     title: "",
     country: "GH",
     organizer_name: "",
@@ -46,13 +59,21 @@ export default function CreateEvent() {
   });
   
   // Coordinates captured automatically from the selected location suggestion
-  const [mapPosition, setMapPosition] = useState(null);
+  const [mapPosition, setMapPosition] = useState(() => draft?.mapPosition || null);
   const [comingSoonOpen, setComingSoonOpen] = useState(false);
   const isWaitlist = !isLiveCountry(formData.country);
 
+  const [showRestored, setShowRestored] = useState(() => !!(draft?.formData?.title || draft?.formData?.location_address));
+
+  // Keep a copy of the form while it's being filled in
+  useEffect(() => {
+    if (submitted) return;
+    try { localStorage.setItem(DRAFT_KEY, JSON.stringify({ formData, mapPosition })); } catch { /* storage unavailable */ }
+  }, [formData, mapPosition, submitted]);
+
   useEffect(() => {
     const checkAuth = async () => {
-      const currentUser = await base44.auth.me();
+      const currentUser = await base44.auth.me().catch(() => null);
       if (!currentUser) {
         toast.error("Please log in to post an event");
         base44.auth.redirectToLogin(window.location.href);
@@ -73,17 +94,24 @@ export default function CreateEvent() {
 
   const createEventMutation = useMutation({
     mutationFn: (data) => base44.entities.EventListing.create(data),
-    onSuccess: (_created, variables) => {
+    onSuccess: (created, variables) => {
       queryClient.invalidateQueries({ queryKey: ['events'] });
+      clearDraft();
+      setIsLoading(false);
       if (!isLiveCountry(variables?.country)) {
-        setIsLoading(false);
         setComingSoonOpen(true);
         return;
       }
-      toast.success("Event submitted for approval! It will appear once approved.");
-      navigate(createPageUrl("PublicEvents"));
+      // Stay on this page and confirm, instead of jumping away without a word
+      setSubmitted(created || variables);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     },
-    onError: () => { setIsLoading(false); toast.error("Failed to publish event"); }
+    onError: (error) => {
+      setIsLoading(false);
+      const reason = error?.data?.message || error?.data?.detail || error?.message;
+      setSubmitError(`Your event wasn't published${reason ? ` (${String(reason).slice(0, 160)})` : ""}. Your details are still here, so you can try again.`);
+      toast.error("Failed to publish event");
+    }
   });
 
   const handleImageUpload = async (e) => {
@@ -102,12 +130,18 @@ export default function CreateEvent() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setSubmitError("");
     if (!formData.title || !formData.location_address || !formData.event_date) {
       toast.error("Please fill in all required fields");
       return;
     }
+    if (!user) {
+      setSubmitError("We're still checking your account. Please wait a moment and press Publish again.");
+      return;
+    }
     
     setIsLoading(true);
+    try {
     
     // Check for duplicates
     try {
@@ -119,6 +153,7 @@ export default function CreateEvent() {
         if (duplicates && duplicates.length > 0) {
             // Check if it's not just the same event being edited (though this is create page, so likely new)
             toast.error("An event with this title and date already exists!");
+            setSubmitError("An event with this title and date is already on Khareus, so this one wasn't published.");
             setIsLoading(false);
             return;
         }
@@ -130,17 +165,55 @@ export default function CreateEvent() {
       ...formData,
       user_id: user.id,
       slug: await generateUniqueEventSlug(formData.title),
-      price: formData.is_paid ? parseFloat(formData.price) : 0,
+      price: formData.is_paid ? (parseFloat(formData.price) || 0) : 0,
       status: 'pending' // Explicitly set pending
     };
 
-    if (mapPosition) {
+    if (mapPosition && Number.isFinite(mapPosition.lat) && Number.isFinite(mapPosition.lng)) {
       eventData.location_lat = mapPosition.lat;
       eventData.location_lng = mapPosition.lng;
     }
 
     createEventMutation.mutate(eventData);
+    } catch (error) {
+      setIsLoading(false);
+      setSubmitError("Something went wrong before your event could be sent. Your details are still here, so you can try again.");
+      console.error("Create event failed", error);
+    }
   };
+
+  const startAnother = () => {
+    setSubmitted(null);
+    setShowRestored(false);
+    setMapPosition(null);
+    setFormData({
+      title: "", country: "GH", organizer_name: "", description: "", image_url: "", gallery_images: [],
+      location_address: "", is_paid: false, price: "", theme: "Other", event_date: "", is_recurring: false,
+      recurrence_frequency: "weekly", recurrence_pattern: "", recurrence_end_date: ""
+    });
+    window.scrollTo({ top: 0 });
+  };
+
+  if (submitted) {
+    return (
+      <div className="min-h-screen bg-slate-50 py-12 px-4">
+        <Card className="max-w-xl mx-auto p-8 bg-white shadow-sm text-center space-y-4">
+          <CheckCircle2 className="h-12 w-12 text-green-600 mx-auto" />
+          <h1 className="text-2xl font-bold text-slate-900">Your event was submitted</h1>
+          <p className="text-slate-600">
+            <strong>{submitted.title}</strong> is waiting for approval. It will appear on Public Events once our team approves it.
+            Until then, you can see it on Public Events while you're signed in, marked "Pending".
+          </p>
+          <div className="flex flex-col sm:flex-row gap-3 justify-center pt-2">
+            <Button className="bg-gold hover:bg-gold-text" onClick={() => navigate(createPageUrl("PublicEvents"))}>
+              Go to Public Events
+            </Button>
+            <Button variant="outline" onClick={startAnother}>Post another event</Button>
+          </div>
+        </Card>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-slate-50 py-12 px-4">
@@ -151,6 +224,12 @@ export default function CreateEvent() {
         </div>
 
         <Card className="p-6 bg-white shadow-sm">
+          {showRestored && (
+            <div className="mb-6 flex flex-wrap items-center justify-between gap-2 rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
+              <span>We kept the event you were working on, so you can carry on where you left off.</span>
+              <button type="button" className="underline" onClick={() => { startAnother(); setShowRestored(false); }}>Start over</button>
+            </div>
+          )}
           <form onSubmit={handleSubmit} className="space-y-6">
             {/* Image Upload */}
             <div className="space-y-2">
@@ -363,7 +442,13 @@ export default function CreateEvent() {
                 />
             </div>
 
-            <div className="pt-6">
+            <div className="pt-6 space-y-3">
+                {submitError && (
+                  <div role="alert" className="flex gap-2 rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-700">
+                    <AlertCircle className="h-4 w-4 mt-0.5 shrink-0" />
+                    <span>{submitError}</span>
+                  </div>
+                )}
                 <Button 
                     type="submit" 
                     className="w-full bg-gold hover:bg-gold-text"
