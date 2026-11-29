@@ -65,8 +65,8 @@ Deno.serve(async (req) => {
         subscription_type,
         vendor_data: JSON.stringify(vendorData),
       },
-      success_url: `${req.headers.get('origin')}/VendorSignup?success=true&session_id={CHECKOUT_SESSION_ID}`,
-      cancel_url: `${req.headers.get('origin')}/VendorSignup?canceled=true`,
+      success_url: `https://eventsrup.com/VendorSignup?success=true&session_id={CHECKOUT_SESSION_ID}`,
+      cancel_url: `https://eventsrup.com/VendorSignup?canceled=true`,
     });
 
     return Response.json({ url: session.url });

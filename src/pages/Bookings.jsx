@@ -38,7 +38,7 @@ export default function Bookings() {
     },
   });
 
-  const myVendor = vendors.find(v => v.user_id === currentUser?.id || v.created_by === currentUser?.email);
+  const myVendor = currentUser?.id ? vendors.find(v => v.user_id === currentUser.id || v.created_by_id === currentUser.id) : undefined;
   const isVendor = !!myVendor;
   console.log('Current user:', currentUser, 'Is vendor:', isVendor, 'My vendor:', myVendor);
 

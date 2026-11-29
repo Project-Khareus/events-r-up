@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.20';
 import { escapeHtml } from '../../shared/emailLayout.js';
+import { registeredEmail } from '../../shared/registeredRecipient.js';
 
 const BRAND = 'Khareus';
 const SITE_URL = 'https://khareus.com';
@@ -68,11 +69,8 @@ Deno.serve(async (req) => {
             ? `${cur} ${booking.budget_min} – ${booking.budget_max}`
             : booking.budget_max ? `Up to ${cur} ${booking.budget_max}` : booking.budget_min ? `From ${cur} ${booking.budget_min}` : '';
 
-        let vendorEmail = vendor.contact_email;
-        if (!vendorEmail && vendor.user_id) {
-            const vendorUser = await base44.asServiceRole.entities.User.get(vendor.user_id);
-            vendorEmail = vendorUser?.email;
-        }
+        const vendorEmail = await registeredEmail(base44, vendor.user_id);
+        const customerRecipient = booking.created_by_id === booking.user_id ? await registeredEmail(base44, booking.created_by_id) : null;
 
         // Email to vendor
         if (vendorEmail) {
@@ -117,7 +115,7 @@ Deno.serve(async (req) => {
         }
 
         // Email to customer (sent once for a multi-vendor quote request)
-        if (booking.user_email && isQuote && !skipCustomerEmail) {
+        if (customerRecipient && isQuote && !skipCustomerEmail) {
             const n = Number(quoteVendorCount) || 1;
             const quoteContent = `
                 <p style="color: #334155; font-size: 15px; line-height: 1.6;">Hi ${customerName},</p>
@@ -133,14 +131,14 @@ Deno.serve(async (req) => {
                 ${button('View my requests', `${SITE_URL}/Bookings`)}
             `;
             await base44.asServiceRole.integrations.Core.SendEmail({
-                to: booking.user_email,
+                to: customerRecipient,
                 subject: n > 1 ? `Your quote request was sent to ${n} vendors` : `Your quote request was sent to ${vendor.business_name}`,
                 body: emailTemplate('Quote Request Sent', '#A97E2E', quoteContent)
             });
         }
 
         // Email to customer (direct booking)
-        if (booking.user_email && !isQuote) {
+        if (customerRecipient && !isQuote) {
             const customerContent = `
                 <p style="color: #334155; font-size: 15px; line-height: 1.6;">
                     Hi ${customerName},
@@ -160,7 +158,7 @@ Deno.serve(async (req) => {
             `;
 
             await base44.asServiceRole.integrations.Core.SendEmail({
-                to: booking.user_email,
+                to: customerRecipient,
                 subject: `Booking Request Sent to ${vendor.business_name}`,
                 body: emailTemplate('Booking Request Received', '#A97E2E', customerContent)
             });

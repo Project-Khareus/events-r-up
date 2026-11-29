@@ -2,7 +2,16 @@
 // 1.91:1 (landscape). Ordinary 3:4 phone portraits, screenshots and panoramas
 // fall outside that, so they are centre-cropped to the nearest allowed shape
 // for Instagram only. Facebook keeps the originals.
-import { Image } from 'npm:imagescript@1.3.0';
+import { Image } from 'npm:imagescript@4.0.1';
+
+export function isTrustedImageUrl(value) {
+  try {
+    const url = new URL(value);
+    if (url.protocol !== 'https:' || url.username || url.password || url.port) return false;
+    return (url.hostname === 'qtrypzzcjebvfcihiynt.supabase.co' && url.pathname.startsWith('/storage/v1/object/public/')) ||
+      (url.hostname === 'base44.app' && /^\/api\/apps\/[^/]+\/files\/mp\/public\//.test(url.pathname));
+  } catch { return false; }
+}
 
 export const IG_MIN_RATIO = 4 / 5;
 export const IG_MAX_RATIO = 1.91;
@@ -63,7 +72,8 @@ export function instagramCropBox(width, height) {
 }
 
 async function fetchBytes(url, range) {
-  const response = await fetch(url, { headers: range ? { Range: range } : {}, signal: AbortSignal.timeout(15000) });
+  if (!isTrustedImageUrl(url)) throw new Error('Image must be in trusted public storage');
+  const response = await fetch(url, { headers: range ? { Range: range } : {}, redirect: 'error', signal: AbortSignal.timeout(15000) });
   if (!response.ok) throw new Error(`Could not download picture (${response.status})`);
   return new Uint8Array(await response.arrayBuffer());
 }
@@ -86,6 +96,7 @@ export async function findInstagramCrops(urls) {
 export async function prepareInstagramImages(base44, urls) {
   const ready = [];
   for (const url of urls) {
+    if (!isTrustedImageUrl(url)) continue;
     let bytes;
     try {
       bytes = await fetchBytes(url);
@@ -99,7 +110,7 @@ export async function prepareInstagramImages(base44, urls) {
       const image = await Image.decode(bytes);
       const box = instagramCropBox(image.width, image.height);
       if (box) image.crop(box.x, box.y, box.width, box.height);
-      const jpeg = await image.encodeJPEG(90);
+      const jpeg = await image.encodeJPEG({ quality: 90 });
       const { file_url } = await base44.asServiceRole.integrations.Core.UploadFile({ file: new File([jpeg], 'instagram.jpg', { type: 'image/jpeg' }) });
       ready.push(file_url);
     } catch (error) {

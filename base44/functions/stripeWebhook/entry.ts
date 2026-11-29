@@ -25,9 +25,14 @@ Deno.serve(async (req) => {
       const metadata = session.metadata;
 
       // Parse vendor data from metadata
-      const { didit_session_id: diditSessionId, ghana_card_status: _ignored, ...vendorData } = JSON.parse(metadata.vendor_data);
+      const { didit_session_id: diditSessionId, ...submittedData } = JSON.parse(metadata.vendor_data);
+      const allowedFields = ['country', 'business_name', 'slogan', 'logo_url', 'profile_picture_url', 'years_in_business', 'awards', 'certifications', 'event_type', 'category', 'description', 'location', 'locations', 'starting_price', 'price_currency', 'contact_email', 'contact_phone', 'website', 'instagram', 'facebook', 'twitter', 'tiktok', 'linkedin', 'image_url', 'gallery_images', 'gallery_videos', 'services'];
+      const vendorData = Object.fromEntries(allowedFields.filter((key) => Object.hasOwn(submittedData, key)).map((key) => [key, submittedData[key]]));
       const userId = metadata.user_id;
       const subscriptionType = metadata.subscription_type;
+      if (!session.subscription || !userId || !['explorer', 'monthly', 'annual'].includes(subscriptionType)) return Response.json({ error: 'Invalid checkout data' }, { status: 400 });
+      const existing = await base44.asServiceRole.entities.Vendor.filter({ stripe_subscription_id: session.subscription }, { limit: 1 });
+      if (existing.items.length) return Response.json({ received: true });
 
       // Calculate subscription dates
       const startDate = new Date().toISOString().split('T')[0];

@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.20';
 import { escapeHtml } from '../../shared/emailLayout.js';
+import { registeredEmail } from '../../shared/registeredRecipient.js';
 
 const BRAND = 'Khareus';
 const SITE_URL = 'https://khareus.com';
@@ -54,11 +55,7 @@ Deno.serve(async (req) => {
 
         // Customer accepted or declined a quote: tell the vendor
         if (isCustomerQuoteReply && !isVendorUser) {
-            let vendorEmail = vendor.contact_email;
-            if (!vendorEmail && vendor.user_id) {
-                const vendorUser = await base44.asServiceRole.entities.User.get(vendor.user_id);
-                vendorEmail = vendorUser?.email;
-            }
+            const vendorEmail = await registeredEmail(base44, vendor.user_id);
             if (vendorEmail) {
                 const accepted = newStatus === 'confirmed';
                 const who = escapeHtml(booking.user_name);
@@ -130,7 +127,8 @@ Deno.serve(async (req) => {
             return Response.json({ success: true, message: 'No email for this status' });
         }
 
-        if (booking.user_email) {
+        const customerRecipient = booking.created_by_id === booking.user_id ? await registeredEmail(base44, booking.created_by_id) : null;
+        if (customerRecipient) {
             const content = `
                 <p style="color: #334155; font-size: 15px; line-height: 1.6;">Hi ${customerName},</p>
                 <p style="color: #334155; font-size: 15px; line-height: 1.6;">${config.message}</p>
@@ -145,7 +143,7 @@ Deno.serve(async (req) => {
             `;
 
             await base44.asServiceRole.integrations.Core.SendEmail({
-                to: booking.user_email,
+                to: customerRecipient,
                 subject: config.subject,
                 body: emailTemplate(config.title, config.color, content)
             });

@@ -164,8 +164,8 @@ export default function PublicEvents() {
     return dropDuplicateEvents(events).filter(e => {
       // Only show approved events publicly, or pending/no-status events owned by the current user
       const isApproved = e.status === 'approved' || 
-        (!e.status && user && e.created_by === user.email) ||
-        (e.status === 'pending' && user && e.created_by === user.email);
+        (!e.status && user?.id && e.created_by_id === user.id) ||
+        (e.status === 'pending' && user?.id && e.created_by_id === user.id);
       const eventDate = e.event_date ? new Date(e.event_date) : null;
       const isUpcoming = !eventDate || eventDate >= startOfToday();
       return isApproved && isUpcoming;

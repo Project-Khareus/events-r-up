@@ -1,7 +1,7 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.52';
 import { secrets } from 'base44:runtime';
 import { postSocialPublicationToSlack } from '../../shared/socialSlack.js';
-import { findInstagramCrops, prepareInstagramImages } from '../../shared/instagramImages.js';
+import { findInstagramCrops, prepareInstagramImages, isTrustedImageUrl } from '../../shared/instagramImages.js';
 
 const FACEBOOK_API = 'https://graph.facebook.com/v25.0';
 const INSTAGRAM_API = 'https://graph.instagram.com/v25.0';
@@ -24,7 +24,7 @@ async function getFacebookPages(base44) {
 
 function getVendorImages(vendor) {
   return [...new Set([vendor.image_url, vendor.logo_url, vendor.profile_picture_url, ...(vendor.gallery_images || [])]
-    .filter((url) => typeof url === 'string' && /^https?:\/\//.test(url)))].slice(0, 10);
+    .filter(isTrustedImageUrl))].slice(0, 10);
 }
 
 const CATEGORY_LABELS = {
@@ -255,7 +255,7 @@ export default async function(req) {
       const announcement = await base44.asServiceRole.entities.SocialAnnouncement.get(payload.announcementId);
       if (!announcement || announcement.vendor_id !== vendor.id || !['draft', 'failed', 'partially_published'].includes(announcement.status)) return Response.json({ error: 'This post has already been published' }, { status: 400 });
       const copy = String(payload.copy || '').trim();
-      const imageUrls = Array.isArray(payload.imageUrls) ? payload.imageUrls.filter((url) => announcement.image_urls.includes(url)) : [];
+      const imageUrls = Array.isArray(payload.imageUrls) ? payload.imageUrls.filter((url) => announcement.image_urls.includes(url) && isTrustedImageUrl(url)) : [];
       const publishToFacebook = payload.destinations?.facebook === true;
       const publishToInstagram = payload.destinations?.instagram === true;
       // On a retry, channels that already went out are kept as they are, so nothing posts twice

@@ -39,12 +39,8 @@ export default function ReviewForm({ vendorId, vendorName }) {
     queryFn: async () => {
       if (!user?.id) return [];
       try {
-        const allBookings = await base44.entities.Booking.list('-created_date', 500);
-        return allBookings.filter(b => 
-          b.vendor_id === vendorId && 
-          (b.status === "confirmed" || b.status === "completed") &&
-          (b.user_id === user.id || b.created_by === user.email)
-        );
+        const page = await base44.entities.Booking.filter({ vendor_id: vendorId, status: { $in: ['confirmed', 'completed'] }, $or: [{ user_id: user.id }, { created_by_id: user.id }] }, { limit: 1 });
+        return page.items;
       } catch (error) {
         console.error('Error fetching bookings:', error);
         return [];
@@ -59,11 +55,8 @@ export default function ReviewForm({ vendorId, vendorName }) {
     queryFn: async () => {
       if (!user?.id) return [];
       try {
-        const allReviews = await base44.entities.Review.list('-created_date', 500);
-        return allReviews.filter(r => 
-          r.vendor_id === vendorId && 
-          r.created_by === user.email
-        );
+        const page = await base44.entities.Review.filter({ vendor_id: vendorId, created_by_id: user.id }, { limit: 1 });
+        return page.items;
       } catch (error) {
         console.error('Error fetching reviews:', error);
         return [];

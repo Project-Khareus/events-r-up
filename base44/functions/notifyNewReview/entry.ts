@@ -1,5 +1,6 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.20';
 import { escapeHtml } from '../../shared/emailLayout.js';
+import { registeredEmail } from '../../shared/registeredRecipient.js';
 
 const BRAND = 'Khareus';
 const SITE_URL = 'https://khareus.com';
@@ -50,11 +51,7 @@ Deno.serve(async (req) => {
             return Response.json({ error: 'Vendor not found' }, { status: 404 });
         }
 
-        let vendorEmail = vendor.contact_email;
-        if (!vendorEmail && vendor.user_id) {
-            const vendorUser = await base44.asServiceRole.entities.User.get(vendor.user_id);
-            vendorEmail = vendorUser?.email;
-        }
+        const vendorEmail = await registeredEmail(base44, vendor.user_id);
 
         const stars = '⭐'.repeat(review.rating) + '☆'.repeat(5 - review.rating);
         const vendorName = escapeHtml(vendor.business_name);
