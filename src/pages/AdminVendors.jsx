@@ -136,7 +136,8 @@ export default function AdminVendors() {
         const res = await base44.functions.invoke('approveVendor', {
           business_name: vendorObj?.business_name,
           contact_email: vendorObj?.contact_email,
-          user_id: vendorObj?.user_id
+          user_id: vendorObj?.user_id,
+          vendor_id: vendorId
         });
         emailSent = !!res?.data?.emailSent;
       } catch (emailErr) {
