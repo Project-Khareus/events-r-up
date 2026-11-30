@@ -1,7 +1,8 @@
 // Instagram's publishing API only accepts pictures between 4:5 (portrait) and
 // 1.91:1 (landscape). Ordinary 3:4 phone portraits, screenshots and panoramas
 // fall outside that, so they are centre-cropped to the nearest allowed shape
-// for Instagram only. Facebook keeps the originals.
+// for Instagram only. Facebook keeps the original shape. Oversized files are
+// shrunk for both networks (see prepareSocialImages).
 import { Image } from 'npm:imagescript@4.0.1';
 
 export function isTrustedImageUrl(value) {
@@ -71,9 +72,22 @@ export function instagramCropBox(width, height) {
   return null;
 }
 
-async function fetchBytes(url, range) {
+const MEDIA_HOST = 'media.base44.com';
+
+// base44.app file URLs answer with a redirect to media.base44.com, so one hop
+// there is followed; any other redirect is refused.
+async function fetchBytes(url, range, timeout = 15000) {
   if (!isTrustedImageUrl(url)) throw new Error('Image must be in trusted public storage');
-  const response = await fetch(url, { headers: range ? { Range: range } : {}, redirect: 'error', signal: AbortSignal.timeout(15000) });
+  const init = { headers: range ? { Range: range } : {}, signal: AbortSignal.timeout(timeout) };
+  let response = await fetch(url, { ...init, redirect: 'manual' });
+  if (response.status >= 300 && response.status < 400) {
+    const next = new URL(response.headers.get('location') || '', url);
+    await response.body?.cancel();
+    if (next.protocol !== 'https:' || next.hostname !== MEDIA_HOST || next.username || next.password || next.port) {
+      throw new Error('Picture redirected to an untrusted location');
+    }
+    response = await fetch(next, { ...init, redirect: 'error' });
+  }
   if (!response.ok) throw new Error(`Could not download picture (${response.status})`);
   return new Uint8Array(await response.arrayBuffer());
 }
@@ -90,31 +104,62 @@ export async function findInstagramCrops(urls) {
   return checks.filter(Boolean);
 }
 
-// Returns URLs Instagram will accept: pictures already in range are kept as they
-// are; the rest are cropped, uploaded, and replaced with the cropped copy.
-// Pictures are processed one at a time to keep memory low.
-export async function prepareInstagramImages(base44, urls) {
-  const ready = [];
+// Facebook turns away pictures over its upload size limit with a bare
+// "Invalid parameter", and Instagram's limit is 8 MB. Full-size phone photos
+// (often 10-30 MB) are therefore shrunk to SHRUNK_MAX_SIDE before posting.
+export const MAX_SOCIAL_BYTES = 4 * 1024 * 1024;
+export const SHRUNK_MAX_SIDE = 2048;
+
+async function uploadJpeg(base44, image, name) {
+  const jpeg = await image.encodeJPEG({ quality: 85 });
+  const { file_url } = await base44.asServiceRole.integrations.Core.UploadFile({ file: new File([jpeg], name, { type: 'image/jpeg' }) });
+  return file_url;
+}
+
+// Returns the picture URLs to post on each network. Pictures that are fine are
+// kept as they are; oversized ones are shrunk, and for Instagram, pictures
+// outside 4:5 to 1.91:1 are centre-cropped. Each picture is decoded at most
+// once and processed one at a time to keep memory low. A picture that cannot
+// be prepared is left out of the networks that would reject it.
+export async function prepareSocialImages(base44, urls, { facebook = false, instagram = false } = {}) {
+  const ready = { facebook: [], instagram: [] };
+  const add = (fbUrl, igUrl) => {
+    if (facebook && fbUrl) ready.facebook.push(fbUrl);
+    if (instagram && igUrl) ready.instagram.push(igUrl);
+  };
   for (const url of urls) {
     if (!isTrustedImageUrl(url)) continue;
     let bytes;
     try {
-      bytes = await fetchBytes(url);
-    } catch {
-      ready.push(url);
+      bytes = await fetchBytes(url, null, 30000);
+    } catch (error) {
+      console.error('Could not download picture, posting it as it is:', url, error?.message);
+      add(url, url);
       continue;
     }
-    const size = readImageSize(bytes);
-    if (fitsInstagram(size)) { ready.push(url); continue; }
+    const tooBig = bytes.length > MAX_SOCIAL_BYTES;
+    const mayNeedCrop = instagram && !fitsInstagram(readImageSize(bytes));
+    if (!tooBig && !mayNeedCrop) { add(url, url); continue; }
     try {
       const image = await Image.decode(bytes);
-      const box = instagramCropBox(image.width, image.height);
-      if (box) image.crop(box.x, box.y, box.width, box.height);
-      const jpeg = await image.encodeJPEG({ quality: 90 });
-      const { file_url } = await base44.asServiceRole.integrations.Core.UploadFile({ file: new File([jpeg], 'instagram.jpg', { type: 'image/jpeg' }) });
-      ready.push(file_url);
+      bytes = null;
+      if (tooBig) {
+        const scale = SHRUNK_MAX_SIDE / Math.max(image.width, image.height);
+        if (scale < 1) image.resize(Math.max(1, Math.round(image.width * scale)), Math.max(1, Math.round(image.height * scale)));
+      }
+      // Decoded dimensions honour the photo's rotation, so check the shape again
+      const box = instagram ? instagramCropBox(image.width, image.height) : null;
+      const shrunkUrl = tooBig && (facebook || !box) ? await uploadJpeg(base44, image, 'social.jpg') : url;
+      let igUrl = shrunkUrl;
+      if (box) {
+        image.crop(box.x, box.y, box.width, box.height);
+        igUrl = await uploadJpeg(base44, image, 'instagram.jpg');
+      }
+      add(shrunkUrl, igUrl);
     } catch (error) {
-      console.error('Instagram crop failed, skipping picture:', url, error?.message);
+      console.error('Picture could not be prepared:', url, error?.message);
+      // A picture that only needed cropping is still fine for Facebook
+      if (!tooBig) add(url, null);
     }
   }
   return ready;
