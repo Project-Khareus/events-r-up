@@ -61,7 +61,8 @@ export default function AdminVendorDetail() {
         await base44.functions.invoke('approveVendor', {
           business_name: vendor.business_name,
           contact_email: vendor.contact_email,
-          user_id: vendor.user_id
+          user_id: vendor.user_id,
+          vendor_id: vendorId
         });
       } catch (emailErr) {
         console.error("Approval email failed:", emailErr);

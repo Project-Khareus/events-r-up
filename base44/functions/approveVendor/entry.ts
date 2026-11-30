@@ -1,7 +1,10 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.40';
+import { sendGhanaCardReminder } from '../../shared/ghanaCardReminder.js';
 
 // Sends the "listing approved" email. The approval itself (status update)
 // is done by the admin's page directly, so this function never blocks approval.
+// With vendor_id, an approved Ghana listing that isn't Ghana Card verified also gets a
+// "verify your Ghana Card" reminder (once per listing), linking straight to the check.
 
 const BRAND = 'Khareus';
 const SITE_URL = 'https://khareus.com';
@@ -40,7 +43,18 @@ export default async function(req) {
       return Response.json({ error: 'Unauthorized' }, { status: 403 });
     }
 
-    const { business_name, contact_email, user_id } = await req.json().catch(() => ({}));
+    const { business_name, contact_email, user_id, vendor_id } = await req.json().catch(() => ({}));
+
+    // Never blocks or fails the approval email
+    const remind = async () => {
+      if (!vendor_id) return false;
+      try {
+        return (await sendGhanaCardReminder(base44.asServiceRole, vendor_id)).sent;
+      } catch (e) {
+        console.error('Ghana Card reminder failed:', e.message);
+        return false;
+      }
+    };
 
     let emailToSend = contact_email;
     if (!emailToSend && user_id) {
@@ -53,7 +67,7 @@ export default async function(req) {
     }
 
     if (!emailToSend) {
-      return Response.json({ success: true, emailSent: false });
+      return Response.json({ success: true, emailSent: false, ghanaCardReminderSent: await remind() });
     }
 
     const content = `
@@ -72,7 +86,7 @@ export default async function(req) {
       body: emailTemplate('Congratulations!', '#10B981', content)
     });
 
-    return Response.json({ success: true, emailSent: true });
+    return Response.json({ success: true, emailSent: true, ghanaCardReminderSent: await remind() });
   } catch (error) {
     console.error('Approval email error:', error);
     return Response.json({ success: true, emailSent: false, error: error.message });
