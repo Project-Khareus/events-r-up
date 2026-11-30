@@ -49,7 +49,13 @@ export default async function(req) {
         const sevenDaysDate = sevenDaysFromNow.toISOString().split('T')[0];
         const oneDayDate = oneDayFromNow.toISOString().split('T')[0];
 
-        const allBookings = await base44.asServiceRole.entities.Booking.filter({ status: 'confirmed' });
+        const allBookings = await base44.asServiceRole.entities.Booking.filter({ status: 'confirmed', event_date: { $in: [sevenDaysDate, oneDayDate] } });
+        const vendorIds = [...new Set(allBookings.map((booking) => booking.vendor_id).filter(Boolean))];
+        const vendorPage = vendorIds.length ? await base44.asServiceRole.entities.Vendor.filter({ id: { $in: vendorIds } }, { limit: 5000 }) : { items: [] };
+        const vendors = new Map(vendorPage.items.map((vendor) => [vendor.id, vendor]));
+        const accountIds = [...new Set([...allBookings.filter((booking) => booking.created_by_id && booking.created_by_id === booking.user_id).map((booking) => booking.created_by_id), ...vendorPage.items.map((vendor) => vendor.user_id)].filter(Boolean))];
+        const accounts = accountIds.length ? await base44.asServiceRole.entities.User.filter({ id: { $in: accountIds } }, '-created_date', 5000) : [];
+        const emails = new Map(accounts.map((account) => [account.id, account.email]));
 
         let remindersSent = 0;
 
@@ -63,11 +69,12 @@ export default async function(req) {
             else if (eventDate === oneDayDate) daysUntilEvent = 1;
 
             if (daysUntilEvent) {
-                const vendor = await base44.asServiceRole.entities.Vendor.get(booking.vendor_id);
+                const vendor = vendors.get(booking.vendor_id);
                 if (!vendor) continue;
+                const customerEmail = booking.created_by_id && booking.created_by_id === booking.user_id ? emails.get(booking.created_by_id) : null;
 
                 // Customer email
-                if (booking.user_email) {
+                if (customerEmail) {
                     const subject = daysUntilEvent === 1 
                         ? `🎉 Your Event with ${String(vendor.business_name || '').replace(/[\u0000-\u001f\u007f]/g, ' ')} is Tomorrow!`
                         : `📅 Event Reminder: ${daysUntilEvent} Days to Go`;
@@ -102,7 +109,7 @@ export default async function(req) {
                     `;
 
                     await base44.asServiceRole.integrations.Core.SendEmail({
-                        to: booking.user_email,
+                        to: customerEmail,
                         subject,
                         body: emailTemplate('Event Reminder', '#4F46E5', content)
                     });
@@ -110,11 +117,7 @@ export default async function(req) {
                 }
 
                 // Vendor email
-                let vendorEmail = vendor.contact_email;
-                if (!vendorEmail && vendor.user_id) {
-                    const vendorUser = await base44.asServiceRole.entities.User.get(vendor.user_id);
-                    vendorEmail = vendorUser?.email;
-                }
+                const vendorEmail = vendor.user_id ? emails.get(vendor.user_id) : null;
 
                 if (vendorEmail) {
                     const vendorContent = `
@@ -124,7 +127,7 @@ export default async function(req) {
                         </p>
                         ${infoCard([
                             ['Customer', booking.user_name],
-                            ['Email', booking.user_email],
+                            ['Email', customerEmail],
                             ['Event Date', eventDate],
                             ['Guest Count', booking.guest_count]
                         ])}

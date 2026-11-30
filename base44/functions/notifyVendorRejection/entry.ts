@@ -1,4 +1,5 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.20';
+import { escapeHtml } from '../../shared/emailLayout.js';
 
 const BRAND = 'Khareus';
 
@@ -20,7 +21,7 @@ function emailTemplate(title, titleColor, content) {
     </div>`;
 }
 
-Deno.serve(async (req) => {
+export default async function(req) {
     try {
         const base44 = createClientFromRequest(req);
         
@@ -56,13 +57,13 @@ Deno.serve(async (req) => {
         if (emailToSend) {
             const content = `
                 <p style="color: #334155; font-size: 15px; line-height: 1.6;">
-                    Thank you for your interest in listing <strong>${vendor.business_name}</strong> on ${BRAND}.
+                    Thank you for your interest in listing <strong>${escapeHtml(vendor.business_name)}</strong> on ${BRAND}.
                 </p>
                 <p style="color: #334155; font-size: 15px; line-height: 1.6;">
                     Unfortunately, we are unable to approve your listing at this time.
                 </p>
                 <div style="background: #FEF2F2; border-left: 4px solid #DC2626; padding: 16px; border-radius: 0 8px 8px 0; margin: 20px 0;">
-                    <p style="margin: 0; color: #991B1B; font-size: 14px;"><strong>Reason:</strong> ${reason || "Does not meet platform guidelines"}</p>
+                    <p style="margin: 0; color: #991B1B; font-size: 14px;"><strong>Reason:</strong> ${escapeHtml(reason || "Does not meet platform guidelines")}</p>
                 </div>
                 <p style="color: #334155; font-size: 15px; line-height: 1.6;">
                     If you have questions or would like to resubmit your application with corrections, please contact our support team.
@@ -86,4 +87,4 @@ Deno.serve(async (req) => {
         console.error("Rejection error:", error);
         return Response.json({ error: error.message }, { status: 500 });
     }
-});
+}

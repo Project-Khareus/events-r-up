@@ -59,14 +59,14 @@ export default async function(req) {
 
     let event = null;
     if (slug) {
-      const matches = await base44.asServiceRole.entities.EventListing.filter({ slug });
+      const matches = await base44.asServiceRole.entities.EventListing.filter({ slug, status: 'approved' });
       event = (matches && matches[0]) || null;
     }
     if (!event && id) {
       event = await base44.asServiceRole.entities.EventListing.get(id).catch(() => null);
     }
 
-    if (!event) {
+    if (!event || event.status !== 'approved') {
       const home = `${url.origin}/`;
       return new Response(
         buildHtml({
