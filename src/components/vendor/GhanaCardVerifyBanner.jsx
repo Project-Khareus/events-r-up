@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ShieldCheck, Clock, AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import DiditVerificationDialog from "./DiditVerificationDialog";
@@ -41,8 +41,15 @@ function bannerState(vendor, verification) {
   return started ? "pending" : "none";
 }
 
-export default function GhanaCardVerifyBanner({ vendor, verification, onVerified }) {
+// autoOpen: opened from an email link (ManageListing?verify=...), so start the check straight away
+export default function GhanaCardVerifyBanner({ vendor, verification, onVerified, autoOpen = false }) {
   const [open, setOpen] = useState(false);
+  const bannerRef = useRef(null);
+  useEffect(() => {
+    if (!autoOpen) return;
+    bannerRef.current?.scrollIntoView?.({ block: "center" });
+    setOpen(true);
+  }, [autoOpen]);
   const copy = COPY[bannerState(vendor, verification)];
   const Icon = copy.icon;
 
@@ -61,6 +68,7 @@ export default function GhanaCardVerifyBanner({ vendor, verification, onVerified
 
   return (
     <div
+      ref={bannerRef}
       className="mb-3 p-3 rounded-lg border border-gold/30 bg-gold/10 text-xs"
       data-testid="ghana-card-verify-banner"
       data-state={bannerState(vendor, verification)}

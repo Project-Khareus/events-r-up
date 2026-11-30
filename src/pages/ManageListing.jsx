@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { base44 } from "@/api/base44Client";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, Link } from "react-router-dom";
@@ -43,6 +43,22 @@ export default function ManageListing() {
     queryFn: () => base44.entities.VendorVerification.filter({ user_id: user.id }).catch(() => []),
     enabled: !!user && needsVerification
   });
+
+  // Email links land here as ?verify=<listing id> (or ?verify=1 for the first listing that needs it)
+  // and open the Ghana Card check straight away. The parameter is removed once used.
+  const verifyParamRef = useRef(new URLSearchParams(window.location.search).get('verify'));
+  const [autoVerifyId, setAutoVerifyId] = useState(null);
+  useEffect(() => {
+    const wanted = verifyParamRef.current;
+    if (!wanted || isLoadingVendors || !user) return;
+    verifyParamRef.current = null;
+    const url = new URL(window.location.href);
+    url.searchParams.delete('verify');
+    window.history.replaceState({}, document.title, `${url.pathname}${url.search}${url.hash}`);
+    const target = vendors.find((v) => v.id === wanted && needsGhanaCardVerification(v)) || vendors.find(needsGhanaCardVerification);
+    if (target) setAutoVerifyId(target.id);
+    else if (vendors.some((v) => v.ghana_card_status === 'verified')) toast.success("Your Ghana Card is already verified.");
+  }, [isLoadingVendors, user, vendors]);
 
   const queryClient = useQueryClient();
   const handleVerificationResult = (outcome) => {
@@ -166,7 +182,8 @@ export default function ManageListing() {
               <GhanaCardVerifyBanner
                 vendor={vendor}
                 verification={verifications.find((v) => v.vendor_id === vendor.id)}
-                onVerified={handleVerificationResult} />
+                onVerified={handleVerificationResult}
+                autoOpen={autoVerifyId === vendor.id} />
               }
 
                   {vendor.has_pending_changes &&
