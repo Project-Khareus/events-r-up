@@ -86,7 +86,12 @@ async function fetchBytes(url, range, timeout = 15000) {
     if (next.protocol !== 'https:' || next.hostname !== MEDIA_HOST || next.username || next.password || next.port) {
       throw new Error('Picture redirected to an untrusted location');
     }
-    response = await fetch(next, { ...init, redirect: 'error' });
+    // Base44's edge runtime only accepts 'follow' or 'manual', so refuse further hops by hand
+    response = await fetch(next, { ...init, redirect: 'manual' });
+    if (response.status >= 300 && response.status < 400) {
+      await response.body?.cancel();
+      throw new Error('Picture redirected more than once');
+    }
   }
   if (!response.ok) throw new Error(`Could not download picture (${response.status})`);
   return new Uint8Array(await response.arrayBuffer());
