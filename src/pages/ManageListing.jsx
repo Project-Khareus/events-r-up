@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { base44 } from "@/api/base44Client";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, Link } from "react-router-dom";
 import { createPageUrl } from "../utils";
 import { Button } from "@/components/ui/button";
@@ -10,6 +10,7 @@ import { toast } from "sonner";
 import { Store, Loader2, Plus, Edit2, ExternalLink, Clock, CheckCircle2, BarChart3, AlertTriangle } from "lucide-react";
 import { differenceInDays, differenceInHours, parseISO, isPast } from "date-fns";
 import { getVendorUrl } from "../utils/vendorUrl";
+import GhanaCardVerifyBanner, { needsGhanaCardVerification } from "../components/vendor/GhanaCardVerifyBanner";
 
 export default function ManageListing() {
   const navigate = useNavigate();
@@ -34,6 +35,37 @@ export default function ManageListing() {
     },
     enabled: !!user
   });
+
+  // Ghana Card records for listings that still need verifying (owners can read their own)
+  const needsVerification = vendors.some(needsGhanaCardVerification);
+  const { data: verifications = [] } = useQuery({
+    queryKey: ['userVendorVerifications', user?.id],
+    queryFn: () => base44.entities.VendorVerification.filter({ user_id: user.id }).catch(() => []),
+    enabled: !!user && needsVerification
+  });
+
+  // Email links land here as ?verify=<listing id> (or ?verify=1 for the first listing that needs it)
+  // and open the Ghana Card check straight away. The parameter is removed once used.
+  const verifyParamRef = useRef(new URLSearchParams(window.location.search).get('verify'));
+  const [autoVerifyId, setAutoVerifyId] = useState(null);
+  useEffect(() => {
+    const wanted = verifyParamRef.current;
+    if (!wanted || isLoadingVendors || !user) return;
+    verifyParamRef.current = null;
+    const url = new URL(window.location.href);
+    url.searchParams.delete('verify');
+    window.history.replaceState({}, document.title, `${url.pathname}${url.search}${url.hash}`);
+    const target = vendors.find((v) => v.id === wanted && needsGhanaCardVerification(v)) || vendors.find(needsGhanaCardVerification);
+    if (target) setAutoVerifyId(target.id);
+    else if (vendors.some((v) => v.ghana_card_status === 'verified')) toast.success("Your Ghana Card is already verified.");
+  }, [isLoadingVendors, user, vendors]);
+
+  const queryClient = useQueryClient();
+  const handleVerificationResult = (outcome) => {
+    if (outcome?.status === 'verified') toast.success("Ghana Card verified. Your listing now shows as verified.");
+    queryClient.invalidateQueries({ queryKey: ['userVendors', user?.id] });
+    queryClient.invalidateQueries({ queryKey: ['userVendorVerifications', user?.id] });
+  };
 
   const isLoading = isLoadingUser || isLoadingVendors;
 
@@ -146,6 +178,14 @@ export default function ManageListing() {
                     </p>
               }
                   
+                  {needsGhanaCardVerification(vendor) &&
+              <GhanaCardVerifyBanner
+                vendor={vendor}
+                verification={verifications.find((v) => v.vendor_id === vendor.id)}
+                onVerified={handleVerificationResult}
+                autoOpen={autoVerifyId === vendor.id} />
+              }
+
                   {vendor.has_pending_changes &&
               <Badge variant="outline" className="mb-3 text-orange-600 border-orange-300">
                       Changes Pending Review

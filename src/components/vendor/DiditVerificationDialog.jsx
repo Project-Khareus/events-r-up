@@ -18,8 +18,13 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
  * onResult({ session_id, status: "verified" | "pending" | "failed", message }) is called once
  * a result is known. onSubmitPending() is offered when the vendor wants to continue without
  * a successful verification.
+ *
+ * With vendorId (an existing listing verifying later, outside the listing form), the session is
+ * attached to that listing as soon as it starts and the result is saved to it straight away;
+ * there is no listing to submit, so the result screen only offers Done / Try again.
  */
-export default function DiditVerificationDialog({ open, onOpenChange, onResult, onSubmitPending }) {
+export default function DiditVerificationDialog({ open, onOpenChange, onResult, onSubmitPending, vendorId }) {
+  const standalone = !!vendorId;
   const [phase, setPhase] = useState("starting"); // starting | verifying | checking | result | error
   const [session, setSession] = useState(null);
   const [result, setResult] = useState(null);
@@ -35,7 +40,7 @@ export default function DiditVerificationDialog({ open, onOpenChange, onResult, 
     startedRef.current = false;
     checkingRef.current = false;
     try {
-      const { data } = await base44.functions.invoke("createDiditSession", {});
+      const { data } = await base44.functions.invoke("createDiditSession", vendorId ? { vendor_id: vendorId } : {});
       if (!data?.url) throw new Error(data?.error || "Could not start verification");
       setSession(data);
       setPhase("verifying");
@@ -43,7 +48,7 @@ export default function DiditVerificationDialog({ open, onOpenChange, onResult, 
       setError(err?.response?.data?.error || err.message || "Could not start verification");
       setPhase("error");
     }
-  }, []);
+  }, [vendorId]);
 
   const checkResult = useCallback(async (sessionId) => {
     if (checkingRef.current) return;
@@ -60,6 +65,15 @@ export default function DiditVerificationDialog({ open, onOpenChange, onResult, 
     } catch {
       // Fall through: treat as pending, the webhook will update the listing later.
     }
+    if (vendorId) {
+      // Save the result to the listing now; the server re-reads it from Didit
+      try {
+        const { data } = await base44.functions.invoke("linkDiditVerification", { vendor_id: vendorId, session_id: sessionId });
+        if (data?.status) latest = { ...latest, status: data.status, didit_status: data.didit_status, message: data.message };
+      } catch {
+        // The session is already attached, so Didit's webhook will still record the result
+      }
+    }
     const outcome = {
       session_id: sessionId,
       status: latest?.status || "pending",
@@ -69,7 +83,7 @@ export default function DiditVerificationDialog({ open, onOpenChange, onResult, 
     setResult(outcome);
     setPhase("result");
     onResult?.(outcome);
-  }, [onResult]);
+  }, [onResult, vendorId]);
 
   // Start a fresh session every time the dialog opens
   useEffect(() => {
@@ -100,7 +114,23 @@ export default function DiditVerificationDialog({ open, onOpenChange, onResult, 
     onOpenChange(false);
   }
 
-  const resultView = result && {
+  const resultView = result && standalone ? {
+    verified: {
+      icon: <ShieldCheck className="h-10 w-10 text-green-600" />,
+      title: "Ghana Card verified",
+      body: "Your Ghana Card and selfie were verified. Your listing now shows as verified. There's nothing else to do.",
+    },
+    pending: {
+      icon: <Clock className="h-10 w-10 text-gold-text dark:text-gold-dark" />,
+      title: "Verification pending",
+      body: `${result.message} It's saved to your listing and will update automatically once the check is complete.`,
+    },
+    failed: {
+      icon: <XCircle className="h-10 w-10 text-red-600" />,
+      title: "Verification unsuccessful",
+      body: "We couldn't verify your Ghana Card and selfie. Try again with clear, well-lit photos of both sides of the card.",
+    },
+  }[result.status] : result && {
     verified: {
       icon: <ShieldCheck className="h-10 w-10 text-green-600" />,
       title: "Ghana Card verified",
@@ -165,9 +195,13 @@ export default function DiditVerificationDialog({ open, onOpenChange, onResult, 
               <button type="button" className={BTN_GHOST} onClick={startSession}>
                 <RotateCcw className="h-4 w-4" /> Try again
               </button>
-              <button type="button" className={BTN_PRIMARY} onClick={() => { onOpenChange(false); onSubmitPending?.(); }}>
-                <Send className="h-4 w-4" /> Submit with verification pending
-              </button>
+              {standalone ? (
+                <button type="button" className={BTN_PRIMARY} onClick={() => onOpenChange(false)}>Close</button>
+              ) : (
+                <button type="button" className={BTN_PRIMARY} onClick={() => { onOpenChange(false); onSubmitPending?.(); }}>
+                  <Send className="h-4 w-4" /> Submit with verification pending
+                </button>
+              )}
             </div>
           </div>
         )}
@@ -180,10 +214,17 @@ export default function DiditVerificationDialog({ open, onOpenChange, onResult, 
               {resultView.body}
             </p>
             <div className="flex flex-col sm:flex-row gap-2 justify-center pt-1">
-              {result.status === "verified" ? (
+              {result.status === "verified" || (standalone && result.status === "pending") ? (
                 <button type="button" className={BTN_PRIMARY} onClick={() => onOpenChange(false)}>
-                  Continue
+                  {standalone ? "Done" : "Continue"}
                 </button>
+              ) : standalone ? (
+                <>
+                  <button type="button" className={BTN_GHOST} onClick={() => onOpenChange(false)}>Close</button>
+                  <button type="button" className={BTN_PRIMARY} onClick={startSession}>
+                    <RotateCcw className="h-4 w-4" /> Try again
+                  </button>
+                </>
               ) : (
                 <>
                   {result.status === "failed" && (

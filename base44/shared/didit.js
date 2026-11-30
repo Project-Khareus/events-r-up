@@ -3,6 +3,7 @@
 // is re-read from Didit's API with the server-side key before it is trusted.
 
 import { secrets } from 'base44:runtime';
+import { emailTemplate, button, escapeHtml, SITE_URL } from './emailLayout.js';
 
 const DIDIT_API = 'https://verification.didit.me/v3';
 
@@ -80,11 +81,20 @@ function documentNumber(decision) {
 // Writes the Didit decision onto the vendor's VendorVerification record and the
 // Vendor.ghana_card_status mirror. `db` must be a service-role client.
 // Callers must already have checked that the vendor belongs to `userId`.
+// A verified listing is never downgraded by a different, unfinished session.
+// When an already approved listing becomes verified, admins are told.
 export async function linkDecisionToVendor(db, { vendorId, userId, decision }) {
   if (String(decision.vendor_data) !== String(userId)) {
     throw new Error('This verification session belongs to a different account');
   }
   const status = mapDiditStatus(decision.status, decision);
+  const existing = await db.entities.VendorVerification.filter({ vendor_id: vendorId }, { limit: 1 });
+  const record = existing.items?.[0] || existing[0];
+  const wasVerified = record?.ghana_card_status === 'verified';
+  if (wasVerified && status !== 'verified' && record.didit_session_id !== decision.session_id) {
+    return { status: 'verified', didit_status: record.didit_status, message: statusMessage('approved'), newlyVerified: false };
+  }
+
   const fields = {
     didit_session_id: decision.session_id,
     didit_status: decision.status,
@@ -97,13 +107,61 @@ export async function linkDecisionToVendor(db, { vendorId, userId, decision }) {
   const number = documentNumber(decision);
   if (number) fields.ghana_card_number = number;
 
-  const existing = await db.entities.VendorVerification.filter({ vendor_id: vendorId }, { limit: 1 });
-  const record = existing.items?.[0] || existing[0];
   if (record) {
     await db.entities.VendorVerification.update(record.id, fields);
   } else {
     await db.entities.VendorVerification.create({ vendor_id: vendorId, user_id: userId, ...fields });
   }
   await db.entities.Vendor.update(vendorId, { ghana_card_status: status });
-  return { status, didit_status: decision.status, message: fields.ghana_card_verification_message };
+
+  const newlyVerified = status === 'verified' && !wasVerified;
+  if (newlyVerified) {
+    try {
+      const vendor = await db.entities.Vendor.get(vendorId);
+      // New listings are reviewed with their verification anyway; only approved ones need a heads-up
+      if (vendor?.status === 'approved') await notifyAdminsGhanaCardVerified(db, vendor);
+    } catch (error) {
+      console.error('Ghana Card verified notification failed:', error?.message);
+    }
+  }
+  return { status, didit_status: decision.status, message: fields.ghana_card_verification_message, newlyVerified };
+}
+
+// Attaches a freshly created session to the listing straight away, so Didit's
+// webhook can record the result even if the vendor closes the page mid-way.
+// Only the session pointer changes; the current status stays until a decision arrives.
+export async function attachSessionToVendor(db, { vendorId, userId, sessionId }) {
+  const existing = await db.entities.VendorVerification.filter({ vendor_id: vendorId }, { limit: 1 });
+  const record = existing.items?.[0] || existing[0];
+  if (record?.ghana_card_status === 'verified') return false;
+  const fields = { didit_session_id: sessionId, didit_status: 'Not Started' };
+  if (record) await db.entities.VendorVerification.update(record.id, fields);
+  else await db.entities.VendorVerification.create({ vendor_id: vendorId, user_id: userId, ghana_card_status: 'pending', ...fields });
+  return true;
+}
+
+async function notifyAdminsGhanaCardVerified(db, vendor) {
+  const admins = await db.entities.User.filter({ role: 'admin' });
+  if (!admins?.length) return;
+  const name = vendor.business_name || 'A vendor';
+  await Promise.all(admins.map((admin) => db.entities.Notification.create({
+    user_id: admin.id,
+    type: 'system',
+    title: 'Ghana Card verified',
+    message: `${name} verified their Ghana Card with Didit after their listing was approved.`,
+    link: `AdminVendorDetail?id=${vendor.id}`,
+    vendor_id: vendor.id,
+    vendor_name: name
+  })));
+  const content = `
+      <p><strong>${escapeHtml(name)}</strong> has verified their Ghana Card and selfie with Didit.</p>
+      <p>Their listing was already approved, so nothing needs reviewing. The listing now shows as verified.</p>
+      ${button('View vendor', `${SITE_URL}/AdminVendorDetail?id=${encodeURIComponent(vendor.id)}`)}
+    `;
+  await db.integrations.Core.SendEmail({
+    to: admins[0].email,
+    from_name: 'Khareus',
+    subject: `Ghana Card verified: ${name}`,
+    body: emailTemplate('Ghana Card Verified', '#15803d', content)
+  });
 }

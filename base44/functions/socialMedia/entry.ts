@@ -1,14 +1,19 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.52';
 import { secrets } from 'base44:runtime';
 import { postSocialPublicationToSlack } from '../../shared/socialSlack.js';
-import { findInstagramCrops, prepareInstagramImages, isTrustedImageUrl } from '../../shared/instagramImages.js';
+import { findInstagramCrops, prepareSocialImages, isTrustedImageUrl } from '../../shared/instagramImages.js';
 
 const FACEBOOK_API = 'https://graph.facebook.com/v25.0';
 const INSTAGRAM_API = 'https://graph.instagram.com/v25.0';
 
 async function readResponse(response, fallback) {
   const data = await response.json();
-  if (!response.ok || data.error) throw new Error(data.error?.message || fallback);
+  if (!response.ok || data.error) {
+    // Meta's error_user_msg is the readable explanation; message is often just "Invalid parameter"
+    const error = data.error || {};
+    console.error('Meta API error:', JSON.stringify(error));
+    throw new Error(error.error_user_msg || error.message || fallback);
+  }
   return data;
 }
 
@@ -129,7 +134,8 @@ async function writeDraft(base44, vendor) {
   return trimCaption(copy);
 }
 
-async function publishFacebook(page, copy, imageUrls) {
+async function publishFacebook(page, copy, imageUrls, selectedCount) {
+  if (selectedCount && !imageUrls.length) throw new Error('None of the selected pictures could be prepared for Facebook. Try selecting different pictures.');
   if (imageUrls.length === 1) {
     const response = await fetch(`${FACEBOOK_API}/${page.id}/photos`, {
       method: 'POST',
@@ -167,10 +173,9 @@ async function waitForInstagramContainer(containerId, accessToken) {
   throw new Error('Instagram is still processing this media. Please try publishing again shortly.');
 }
 
-async function publishInstagram(base44, copy, selectedUrls) {
-  if (!selectedUrls.length) throw new Error('Instagram requires at least one selected image');
-  // Crop pictures Instagram would reject (it only takes 4:5 to 1.91:1); max 10 in a carousel
-  const imageUrls = (await prepareInstagramImages(base44, selectedUrls.slice(0, 10)));
+async function publishInstagram(base44, copy, preparedUrls) {
+  // preparedUrls were already shrunk and cropped to what Instagram accepts; max 10 in a carousel
+  const imageUrls = preparedUrls.slice(0, 10);
   if (!imageUrls.length) throw new Error('None of the selected pictures could be prepared for Instagram. Try selecting different pictures.');
   const { accessToken } = await base44.asServiceRole.connectors.getConnection('instagram');
   const profileResponse = await fetch(`${INSTAGRAM_API}/me?fields=id,username&access_token=${encodeURIComponent(accessToken)}`, { signal: AbortSignal.timeout(10000) });
@@ -274,9 +279,16 @@ export default async function(req) {
         if (!page) return Response.json({ error: 'Choose one of your connected Facebook Pages' }, { status: 400 });
       }
 
+      // Shrink oversized photos (and crop for Instagram) once, before either network sees them
+      const needFacebook = publishToFacebook && !facebookDone;
+      const needInstagram = publishToInstagram && !instagramDone;
+      const prepared = needFacebook || needInstagram
+        ? await prepareSocialImages(base44, imageUrls, { facebook: needFacebook, instagram: needInstagram })
+        : { facebook: [], instagram: [] };
+
       const [facebook, instagram] = await Promise.all([
-        publishToFacebook && facebookDone ? keep(announcement.facebook_post_id) : publishToFacebook ? publishFacebook(page, copy, imageUrls).then((value) => ({ selected: true, published: true, value, error: null })).catch((error) => ({ selected: true, published: false, value: null, error: error.message || 'Facebook publishing failed' })) : Promise.resolve({ selected: false, published: false, value: null, error: null }),
-        publishToInstagram && instagramDone ? keep(announcement.instagram_media_id) : publishToInstagram ? publishInstagram(base44, copy, imageUrls).then((value) => ({ selected: true, published: true, value, error: null })).catch((error) => ({ selected: true, published: false, value: null, error: error.message || 'Instagram publishing failed' })) : Promise.resolve({ selected: false, published: false, value: null, error: null })
+        publishToFacebook && facebookDone ? keep(announcement.facebook_post_id) : publishToFacebook ? publishFacebook(page, copy, prepared.facebook, imageUrls.length).then((value) => ({ selected: true, published: true, value, error: null })).catch((error) => ({ selected: true, published: false, value: null, error: error.message || 'Facebook publishing failed' })) : Promise.resolve({ selected: false, published: false, value: null, error: null }),
+        publishToInstagram && instagramDone ? keep(announcement.instagram_media_id) : publishToInstagram ? publishInstagram(base44, copy, prepared.instagram).then((value) => ({ selected: true, published: true, value, error: null })).catch((error) => ({ selected: true, published: false, value: null, error: error.message || 'Instagram publishing failed' })) : Promise.resolve({ selected: false, published: false, value: null, error: null })
       ]);
       const selectedResults = [facebook, instagram].filter((result) => result.selected);
       const successfulCount = selectedResults.filter((result) => result.published).length;
