@@ -48,7 +48,7 @@ export default function EventCard({ event }) {
               {event.location_address || "Online Event"}
             </div>
 
-            {(event.is_paid && event.price) && (
+            {event.is_paid && event.price > 0 && (
               <div className="text-sm font-medium text-slate-500 dark:text-slate-400 mt-1">
                 GH₵{event.price}
               </div>
