@@ -255,3 +255,8 @@ button:focus-visible {
 
 /* The photo viewer keeps its near-black backdrop in dark mode too. */
 .dark [role="dialog"][data-lightbox] { background-color: rgba(20, 16, 13, 0.96) !important; border-color: transparent !important; }
+.dark [role="dialog"][data-kh-panel] { background-color: #2A231D !important; border-color: rgba(241, 232, 224, 0.16) !important; }
+.dark [data-kh-panel] [role="tablist"] { background-color: transparent !important; }
+.dark [data-kh-panel] [role="tab"][data-state="active"] { background-color: transparent !important; color: #F1E8E0 !important; }
+[data-kh-panel] input, [data-kh-panel] textarea, [data-kh-panel] form button { border-radius: 0 !important; box-shadow: none !important; }
+html:not(.dark) [data-kh-panel] input, html:not(.dark) [data-kh-panel] textarea { background-color: #FCF8F4; border-color: rgba(59, 50, 43, 0.22); }

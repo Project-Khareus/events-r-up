@@ -54,7 +54,7 @@ export default function StartConversationButton({ vendorId, vendorName }) {
     <Button
       onClick={handleStartChat}
       disabled={isLoading}
-      className="w-full bg-gradient-to-r from-gold to-gold-text hover:from-gold-text hover:to-ink-deep rounded-xl h-12 text-base font-medium shadow-lg shadow-gold/20"
+      className="h-12 w-full rounded-none bg-gold text-[15px] font-medium text-ink shadow-none hover:bg-gold-dark"
     >
       <MessageSquare className="h-5 w-5 mr-2" />
       {isLoading ? "Loading..." : "Send Message"}
