@@ -73,7 +73,7 @@ export default function PhotoGrid({ images = [], videos = [], businessName }) {
       </div>
 
       {current && (
-        <div role="dialog" aria-modal="true" aria-label={`${businessName} photos`} className="fixed inset-0 z-[100] flex flex-col bg-[rgba(20,16,13,0.96)] text-cream">
+        <div role="dialog" data-lightbox aria-modal="true" aria-label={`${businessName} photos`} className="fixed inset-0 z-[100] flex flex-col bg-[rgba(20,16,13,0.96)] text-cream">
           <div className="flex items-center justify-between px-5 py-4">
             <span className="text-[13px] tabular-nums text-[rgba(248,241,235,0.7)]">
               {open + 1} / {media.length}
@@ -82,11 +82,11 @@ export default function PhotoGrid({ images = [], videos = [], businessName }) {
               <X className="h-6 w-6" />
             </button>
           </div>
-          <div className="relative flex flex-1 items-center justify-center px-4 pb-8 md:px-20">
+          <div className="relative flex min-h-0 flex-1 items-center justify-center px-4 pb-8 md:px-24">
             {current.type === "video" ? (
-              <video src={current.url} controls autoPlay className="max-h-full max-w-full" />
+              <video src={current.url} controls autoPlay className="max-h-[calc(100dvh-9rem)] max-w-full md:max-w-[min(100%,1000px)]" />
             ) : (
-              <img src={current.url} alt="" className="max-h-full max-w-full object-contain" />
+              <img src={current.url} alt="" className="max-h-[calc(100dvh-9rem)] max-w-full object-contain md:max-w-[min(100%,1000px)]" />
             )}
             {media.length > 1 && (
               <>
