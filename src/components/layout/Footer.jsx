@@ -84,8 +84,6 @@ const DEFAULT_SECTIONS = {
     title: "Explore",
     items: [
       ...EVENT_MENUS.map(menu => ({ label: menu.title, url: menu.title })),
-      { label: "Babies & Baby Showers", url: "Parties?category=babies_baby_showers" },
-      { label: "Gifts", url: "Weddings?category=gifts" },
       { label: "Public Events", url: "PublicEvents" },
     ]
   },
