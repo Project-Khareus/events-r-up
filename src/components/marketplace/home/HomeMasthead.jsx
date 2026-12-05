@@ -1,5 +1,46 @@
+import { useMemo } from "react";
+import { Link } from "react-router-dom";
 import { BadgeCheck, MessageCircle, Wallet } from "lucide-react";
-import { OCCASIONS } from "./HomeOccasionDoors";
+import { getVendorUrl } from "@/utils/vendorUrl";
+import { formatVendorLocationsShort } from "@/components/utils/vendorLocations";
+
+// Categories whose photos tend to show finished events rather than logos or flyers.
+const VISUAL_CATEGORIES = new Set([
+  "photography_videography", "decor_logistics", "event_grounds", "event_planner",
+  "bridal_fashion", "beauty_personal_care", "catering", "jewellery",
+]);
+
+// Four real vendors for the hero: well rated, with several photos, from different categories.
+// The pick is stable for a day so the hero doesn't change on every refresh.
+function pickShowcase(vendors) {
+  const day = Math.floor(Date.now() / 86400000);
+  const scored = vendors
+    // Khareus' own listing isn't a vendor showcase.
+    .filter((v) => !/khareus/i.test(v.business_name || ""))
+    .filter((v) => (v.gallery_images || []).length >= 2 || v.image_url)
+    .map((v) => {
+      const categories = Array.isArray(v.category) ? v.category : [v.category];
+      const gallery = (v.gallery_images || []).length;
+      const score = (v.rating || 0) + Math.min(gallery, 10) / 4 + (categories.some((c) => VISUAL_CATEGORIES.has(c)) ? 2 : 0);
+      const tiebreak = (parseInt(String(v.id).slice(-6), 16) + day) % 97;
+      return { vendor: v, category: categories[0], score: score + tiebreak / 1000 };
+    })
+    .sort((a, b) => b.score - a.score);
+  const seen = new Set();
+  const picked = [];
+  for (const entry of scored) {
+    if (seen.has(entry.category)) continue;
+    seen.add(entry.category);
+    picked.push(entry.vendor);
+    if (picked.length === 4) break;
+  }
+  return picked;
+}
+
+function showcaseImage(vendor) {
+  // A gallery photo usually shows real work; the cover is often a logo.
+  return (vendor.gallery_images || [])[0] || vendor.image_url;
+}
 
 // The headline is split so one phrase can be set in gold italic.
 const COPY = {
@@ -40,8 +81,9 @@ function AudienceToggle({ audience, onChange }) {
   );
 }
 
-export default function HomeMasthead({ audience = "local", onAudienceChange, vendorCount = 0, children }) {
+export default function HomeMasthead({ audience = "local", onAudienceChange, vendorCount = 0, vendors = [], children }) {
   const copy = COPY[audience] || COPY.local;
+  const showcase = useMemo(() => pickShowcase(vendors), [vendors]);
   const facts = [
     { icon: BadgeCheck, label: vendorCount ? `${vendorCount} reviewed vendors` : "Every vendor reviewed" },
     { icon: Wallet, label: "Prices in cedis" },
@@ -66,32 +108,49 @@ export default function HomeMasthead({ audience = "local", onAudienceChange, ven
 
         </div>
 
-        {/* Occasion collage */}
-        <div aria-hidden="true" className="kh-rise-2 relative hidden h-[420px] lg:block">
-          <div className="absolute inset-0 grid grid-cols-2 grid-rows-2 gap-4">
-            {OCCASIONS.map((occasion, index) => (
-              <div
-                key={occasion.eventType}
-                className={`relative overflow-hidden ${index % 2 === 1 ? "translate-y-8" : "-translate-y-4"}`}
-              >
-                <img src={occasion.image} alt="" className="h-full w-full object-cover" />
-                <div className="absolute inset-0 bg-gradient-to-t from-[rgba(42,35,29,0.7)] via-transparent to-transparent" />
-                <span className="absolute bottom-3 left-3 font-serif text-[22px] italic text-cream">{occasion.label}</span>
-              </div>
+        {/* Real vendors' work, each tile linking to its vendor */}
+        {showcase.length === 4 ? (
+          <div className="kh-rise-2 relative hidden h-[420px] lg:block">
+            <p className="absolute -top-8 left-0 text-[11px] font-medium uppercase tracking-[0.2em] text-[rgba(248,241,235,0.55)]">
+              Work from Khareus vendors
+            </p>
+            <div className="absolute inset-0 grid grid-cols-2 grid-rows-2 gap-4">
+              {showcase.map((vendor, index) => (
+                <Link
+                  key={vendor.id}
+                  to={getVendorUrl(vendor)}
+                  className={`group relative overflow-hidden bg-[#1A1511] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-dark ${index % 2 === 1 ? "translate-y-8" : ""}`}
+                >
+                  <img
+                    src={showcaseImage(vendor)}
+                    alt={`Work by ${vendor.business_name}`}
+                    className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.06]"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-[rgba(42,35,29,0.85)] via-transparent to-transparent" />
+                  <span className="absolute inset-x-3 bottom-3">
+                    <span className="block truncate font-serif text-[20px] italic leading-tight text-cream">{vendor.business_name}</span>
+                    <span className="block truncate text-[11.5px] font-light text-[rgba(248,241,235,0.75)]">{formatVendorLocationsShort(vendor)}</span>
+                  </span>
+                </Link>
+              ))}
+            </div>
+          </div>
+        ) : (
+          <div className="hidden lg:block" />
+        )}
+
+        {/* Mobile: a swipeable strip of the same vendors */}
+        {showcase.length > 0 && (
+          <div className="order-last -mx-5 flex gap-3 overflow-x-auto px-5 lg:hidden">
+            {showcase.map((vendor) => (
+              <Link key={vendor.id} to={getVendorUrl(vendor)} className="relative h-32 w-32 shrink-0 overflow-hidden bg-[#1A1511]">
+                <img src={showcaseImage(vendor)} alt={`Work by ${vendor.business_name}`} className="h-full w-full object-cover" />
+                <div className="absolute inset-0 bg-gradient-to-t from-[rgba(42,35,29,0.85)] to-transparent" />
+                <span className="absolute inset-x-2 bottom-2 truncate font-serif text-[14px] italic text-cream">{vendor.business_name}</span>
+              </Link>
             ))}
           </div>
-        </div>
-
-        {/* Mobile: a single strip of occasions */}
-        <div aria-hidden="true" className="order-last -mx-5 flex gap-3 overflow-x-auto px-5 lg:hidden">
-          {OCCASIONS.map((occasion) => (
-            <div key={occasion.eventType} className="relative h-28 w-28 shrink-0 overflow-hidden">
-              <img src={occasion.image} alt="" className="h-full w-full object-cover" />
-              <div className="absolute inset-0 bg-gradient-to-t from-[rgba(42,35,29,0.75)] to-transparent" />
-              <span className="absolute bottom-2 left-2 font-serif text-[15px] italic text-cream">{occasion.label}</span>
-            </div>
-          ))}
-        </div>
+        )}
         {/* Search runs the full width so the query box has room */}
         <div className="lg:col-span-2 lg:mt-6">
             {/* Search sits on a cream sheet so it reads as the main action */}
