@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { base44 } from "@/api/base44Client";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -6,7 +6,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card } from "@/components/ui/card";
-import { Star, ShieldCheck, AlertCircle } from "lucide-react";
+import { Star, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 
 export default function ReviewForm({ vendorId, vendorName }) {
@@ -134,21 +134,18 @@ export default function ReviewForm({ vendorId, vendorName }) {
   // Not authenticated
   if (!isAuthenticated) {
     return (
-      <Card className="p-8 rounded-2xl border-slate-200 dark:border-slate-700 shadow-sm dark:bg-slate-800">
-        <div className="text-center">
-          <AlertCircle className="h-12 w-12 text-slate-400 mx-auto mb-4" />
-          <h2 className="text-xl font-bold text-slate-900 dark:text-slate-100 mb-2">Sign In to Review</h2>
-          <p className="text-slate-600 dark:text-slate-400 mb-4">
-            You must be signed in to leave a review.
-          </p>
-          <Button 
-            onClick={() => base44.auth.redirectToLogin(window.location.href)}
-            className="bg-gold hover:bg-gold-text"
-          >
-            Sign In
-          </Button>
-        </div>
-      </Card>
+      <div className="flex flex-wrap items-center justify-between gap-4 border border-[rgba(59,50,43,0.18)] bg-linen px-5 py-4 dark:border-[rgba(241,232,224,0.16)] dark:bg-[#2A231D]">
+        <p className="text-[14.5px] text-ink dark:text-[#F1E8E0]">
+          <span className="font-serif text-[19px] italic">Worked with {vendorName || "this vendor"}?</span>{" "}
+          <span className="font-light opacity-75">Sign in to leave a review.</span>
+        </p>
+        <Button
+          onClick={() => base44.auth.redirectToLogin(window.location.href)}
+          className="rounded-none bg-ink px-5 text-cream hover:bg-ink-deep dark:bg-[#F1E8E0] dark:text-ink"
+        >
+          Sign in to review
+        </Button>
+      </div>
     );
   }
 

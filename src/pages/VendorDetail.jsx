@@ -1,36 +1,24 @@
 import React from "react";
 import { base44 } from "@/api/base44Client";
-import formatVendorLocation from "@/components/utils/formatLocation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import VendorInfoCard from "@/components/vendor/VendorInfoCard";
+import VendorInfoCard, { VendorFacts } from "@/components/vendor/VendorInfoCard";
 import { Skeleton } from "@/components/ui/skeleton";
 import { 
   ArrowLeft, 
-  MapPin, 
   Star, 
   CheckCircle2, 
-  Award, 
-  Shield, 
-  Share2, 
-  Heart, 
   ChevronRight,
-  Truck,
-  RotateCcw
+  Images
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { createPageUrl } from "../utils";
 import ReviewForm from "../components/reviews/ReviewForm";
 import ReviewsList from "../components/reviews/ReviewsList";
-import MediaGallery from "../components/vendor/MediaGallery";
+import PhotoGrid from "../components/vendor/PhotoGrid";
 import RelatedVendors from "../components/vendor/RelatedVendors";
-import ContactBookingModal from "../components/vendor/ContactBookingModal";
-import ShareButton from "../components/shared/ShareButton";
 import MetaTags from "../components/shared/MetaTags";
-import VendorFavoriteButton from "../components/vendor/VendorFavoriteButton";
 import MobileHeader from "../components/layout/MobileHeader";
-import ReportDialog from "../components/reports/ReportDialog";
-import { formatPrice, getCurrencyByCode } from "@/components/utils/currency";
 import { capitalizeHtmlSentences } from "@/components/utils/capitalizeHtml";
 import { sanitizeHtml } from "@/lib/sanitizeHtml";
 import { useParams, useNavigate } from "react-router-dom";
@@ -246,9 +234,15 @@ export default function VendorDetail() {
     
   const reviewCount = reviews.length;
   
+  const coverImage = allImages[0];
+  const photoCount = allImages.length + allVideos.length;
+  const primaryCategory = Array.isArray(vendor.category) ? vendor.category[0] : vendor.category;
+  const sectionTitle = "font-serif text-[32px] font-medium leading-none text-ink dark:text-[#F1E8E0] md:text-[40px]";
+  const eyebrow = "text-[11.5px] font-medium uppercase tracking-[0.2em] text-gold-text dark:text-gold-dark";
+
   return (
-    <div className="vendor-espresso min-h-screen bg-white dark:bg-slate-900 text-slate-900 dark:text-slate-100 font-sans">
-      <MetaTags 
+    <div className="min-h-screen bg-cream pb-[82px] text-ink dark:bg-[#211B16] dark:text-[#F1E8E0] md:pb-0">
+      <MetaTags
         title={vendor.business_name}
         description={vendor.description || `${vendor.business_name} - Professional ${CATEGORY_LABELS[vendor.category] || vendor.category} services for your special events.`}
         image={vendor.image_url || vendor.logo_url}
@@ -256,107 +250,148 @@ export default function VendorDetail() {
         type="business.business"
       />
       <MobileHeader title={vendor.business_name} />
-      <div className="max-w-[1200px] mx-auto px-4 sm:px-6 py-3 sm:py-4">
-        {/* Breadcrumbs */}
-        <nav className="vendor-crumb hidden md:flex items-center gap-2 text-xs sm:text-sm text-slate-500 dark:text-slate-400 mb-4 sm:mb-5">
-          <Link to={createPageUrl("VendorMarketplace")} className="hover:text-slate-900 dark:hover:text-slate-100 transition-colors shrink-0">Home</Link>
-          <ChevronRight className="h-3 w-3 shrink-0" />
-          <Link to={createPageUrl("VendorMarketplace")} className="hover:text-slate-900 dark:hover:text-slate-100 transition-colors shrink-0">Vendors</Link>
-          <ChevronRight className="h-3 w-3 shrink-0" />
-          <Link to={createPageUrl(`VendorMarketplace?category=${Array.isArray(vendor.category) ? vendor.category[0] : vendor.category}`)} className="hover:text-slate-900 dark:hover:text-slate-100 transition-colors truncate">
-            {CATEGORY_LABELS[Array.isArray(vendor.category) ? vendor.category[0] : vendor.category] || (Array.isArray(vendor.category) ? vendor.category[0] : vendor.category)}
-          </Link>
-          <ChevronRight className="h-3 w-3 shrink-0" />
-          <span className="text-slate-900 dark:text-slate-100 font-medium truncate max-w-[200px]">{vendor.business_name}</span>
-        </nav>
 
-        <div className="grid lg:grid-cols-12 gap-4 sm:gap-6 lg:gap-8">
-          {/* Left Column: Image Gallery (7 cols) */}
-          <div className="vendor-gallery lg:col-span-7">
-             <MediaGallery images={allImages} videos={allVideos} businessName={vendor.business_name} />
-          </div>
+      {/* Header: the vendor's best photo beside who they are and how to reach them */}
+      <section className="hero-glow text-cream">
+        <div className="mx-auto max-w-[1280px] px-5 pb-10 pt-5 md:px-10 md:pb-14 md:pt-7">
+          <nav className="mb-6 hidden items-center gap-2 text-[12.5px] text-[rgba(248,241,235,0.6)] md:flex">
+            <Link to={createPageUrl("VendorMarketplace")} className="shrink-0 transition-colors hover:text-cream">Home</Link>
+            <ChevronRight className="h-3 w-3 shrink-0" />
+            <Link to={createPageUrl(`VendorMarketplace?category=${primaryCategory}`)} className="truncate transition-colors hover:text-cream">
+              {CATEGORY_LABELS[primaryCategory] || primaryCategory}
+            </Link>
+            <ChevronRight className="h-3 w-3 shrink-0" />
+            <span className="max-w-[260px] truncate text-cream">{vendor.business_name}</span>
+          </nav>
 
-          {/* Right Column: Product Info (5 cols) */}
-          <div className="lg:col-span-5">
-            <VendorInfoCard
-              vendor={vendor}
-              averageRating={averageRating}
-              reviewCount={reviewCount}
-              categoryLabels={CATEGORY_LABELS}
-              showAllCategories={showAllCategories}
-              setShowAllCategories={setShowAllCategories}
-            />
+          <div className="grid items-center gap-8 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] lg:gap-14">
+            <figure className="kh-rise relative aspect-[4/3] overflow-hidden bg-[#1A1511]">
+              {coverImage ? (
+                <>
+                  {/* Blurred copy fills the frame when the photo is a logo or a different shape */}
+                  <img src={coverImage} alt="" aria-hidden="true" className="absolute inset-0 h-full w-full scale-110 object-cover opacity-50 blur-2xl" />
+                  <img src={coverImage} alt={vendor.business_name} className="relative h-full w-full object-contain" />
+                </>
+              ) : (
+                <div className="flex h-full items-center justify-center font-serif text-[120px] italic text-[rgba(248,241,235,0.2)]">
+                  {vendor.business_name?.[0]}
+                </div>
+              )}
+              {photoCount > 1 && (
+                <a href="#photos" className="absolute bottom-3 right-3 inline-flex items-center gap-2 bg-cream px-3.5 py-2 text-[13px] font-medium text-ink shadow-lg transition-colors hover:bg-white">
+                  <Images className="h-4 w-4" />
+                  See all {photoCount} photos
+                </a>
+              )}
+            </figure>
+
+            <div className="kh-rise-2 min-w-0">
+              <VendorInfoCard
+                vendor={vendor}
+                averageRating={averageRating}
+                reviewCount={reviewCount}
+                categoryLabels={CATEGORY_LABELS}
+                showAllCategories={showAllCategories}
+                setShowAllCategories={setShowAllCategories}
+              />
+            </div>
           </div>
         </div>
+        <div className="kente-band kente-band-thin" />
+      </section>
 
-        {/* Bottom Section */}
-        <div className="vendor-lower mt-8 sm:mt-10 lg:mt-12 grid lg:grid-cols-12 gap-6 lg:gap-8 border-t border-slate-200 dark:border-slate-700 pt-6 sm:pt-8 lg:pt-10">
-          <div className="lg:col-span-7 space-y-8">
-             
-             {/* Description */}
-             <section className="vendor-section">
-                              <h2 className="text-2xl font-bold text-slate-900 dark:text-slate-100 mb-3">Description</h2>
-                 <style>{`
-                   .vendor-description,
-                   .vendor-description * {
-                     color: inherit !important;
-                     background: transparent !important;
-                   }
-                   .vendor-description b,
-                   .vendor-description strong {
-                     font-weight: inherit !important;
-                   }
-                 `}</style>
-                 <div 
-                   className="vendor-description prose prose-slate max-w-none text-slate-600 dark:text-slate-300 leading-relaxed"
-                   dangerouslySetInnerHTML={{ __html: sanitizeHtml(capitalizeHtmlSentences(vendor.description)) || "<p>No description provided.</p>" }}
-                 />
-             </section>
+      <div className="mx-auto grid max-w-[1280px] gap-12 px-5 py-12 md:px-10 md:py-16 lg:grid-cols-[minmax(0,1fr)_360px] lg:gap-16">
+        <div className="min-w-0 space-y-14 md:space-y-16">
+          {/* About */}
+          <section>
+            <p className={eyebrow}>About</p>
+            <h2 className={`${sectionTitle} mt-2`}>
+              Meet <em className="italic text-gold-text dark:text-gold-dark">{vendor.business_name}</em>
+            </h2>
+            <style>{`
+              .vendor-description, .vendor-description * { color: inherit !important; background: transparent !important; }
+              .vendor-description b, .vendor-description strong { font-weight: inherit !important; }
+            `}</style>
+            <div
+              className="vendor-description prose mt-6 max-w-none text-[16px] font-light leading-[1.8] text-[rgba(59,50,43,0.85)] dark:text-[rgba(241,232,224,0.82)]"
+              dangerouslySetInnerHTML={{ __html: sanitizeHtml(capitalizeHtmlSentences(vendor.description)) || "<p>No description provided yet.</p>" }}
+            />
+          </section>
 
-             {/* Services */}
-             {vendor.services && vendor.services.length > 0 && (
-               <section className="vendor-section">
-                                  <h3 className="text-xl font-bold text-slate-900 dark:text-slate-100 mb-3">Services Included</h3>
-                  <div className="grid sm:grid-cols-2 gap-3">
-                    {vendor.services.map((service, index) => (
-                      <div key={index} className="vendor-service flex items-center gap-3 p-3 border border-slate-100 dark:border-slate-700 rounded-lg bg-white dark:bg-slate-800 shadow-sm">
-                        <CheckCircle2 className="h-5 w-5 text-slate-900 dark:text-slate-300 shrink-0" />
-                        <span className="text-slate-700 dark:text-slate-300 font-medium">{service}</span>
-                      </div>
-                    ))}
-                  </div>
-               </section>
-             )}
+          {/* Services */}
+          {vendor.services && vendor.services.length > 0 && (
+            <section>
+              <p className={eyebrow}>What they offer</p>
+              <h2 className={`${sectionTitle} mt-2`}>Services</h2>
+              <ul className="mt-6 grid gap-x-8 sm:grid-cols-2">
+                {vendor.services.map((service, index) => (
+                  <li key={index} className="flex items-center gap-3 border-b border-[rgba(59,50,43,0.14)] py-3.5 dark:border-[rgba(241,232,224,0.16)]">
+                    <CheckCircle2 className="h-[18px] w-[18px] shrink-0 text-gold" strokeWidth={1.6} />
+                    <span className="text-[15px]">{service}</span>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
 
-             {/* Reviews */}
-             <section id="reviews" className="vendor-section pt-6 border-t border-slate-200 dark:border-slate-700">
-                <div className="flex items-center justify-between mb-6">
-                   <h2 className="text-2xl font-bold text-slate-900 dark:text-slate-100">Reviews ({reviews.length})</h2>
+          {/* Photos */}
+          {photoCount > 0 && (
+            <section id="photos" className="scroll-mt-24">
+              <div className="flex items-end justify-between gap-4">
+                <div>
+                  <p className={eyebrow}>Their work</p>
+                  <h2 className={`${sectionTitle} mt-2`}>Photos</h2>
                 </div>
-                
-                <div className="space-y-6">
-                   <ReviewForm vendorId={vendor.id} vendorName={vendor.business_name} />
-                   <ReviewsList vendorId={vendor.id} />
-                </div>
-             </section>
-          </div>
+                <span className="text-[13px] font-light text-[rgba(59,50,43,0.6)] dark:text-[rgba(241,232,224,0.6)]">{photoCount} {photoCount === 1 ? "item" : "items"}</span>
+              </div>
+              <div className="mt-6">
+                <PhotoGrid images={allImages} videos={allVideos} businessName={vendor.business_name} />
+              </div>
+            </section>
+          )}
 
-          {/* Sidebar - Ratings & Similar */}
-          <div className="vendor-aside lg:col-span-5 space-y-6">
-             <div className="sticky top-24">
-                <div className="vendor-related">
-                                    <h3 className=" font-bold text-slate-900 dark:text-slate-100 mb-4 text-xl">You might also like</h3>
-                   <RelatedVendors 
-                      currentVendorId={vendor.id} 
-                      category={vendor.category} 
-                      eventType={vendor.event_type} 
-                      compact={true}
-                   />
-                </div>
-             </div>
+          {/* Reviews */}
+          <section id="reviews" className="scroll-mt-24">
+            <p className={eyebrow}>What clients say</p>
+            <div className="mt-2 flex flex-wrap items-end justify-between gap-4">
+              <h2 className={sectionTitle}>Reviews</h2>
+              {reviewCount > 0 && (
+                <span className="flex items-center gap-2 text-[14px]">
+                  <Star className="h-4 w-4 fill-[#A97E2E] text-[#A97E2E]" />
+                  <span className="font-medium">{averageRating.toFixed(1)}</span>
+                  <span className="font-light opacity-60">from {reviewCount} {reviewCount === 1 ? "review" : "reviews"}</span>
+                </span>
+              )}
+            </div>
+            {reviewCount === 0 && (
+              <p className="mt-4 max-w-[560px] text-[15px] font-light leading-relaxed text-[rgba(59,50,43,0.75)] dark:text-[rgba(241,232,224,0.72)]">
+                No reviews yet. If you've worked with {vendor.business_name}, your review helps the next family planning their event.
+              </p>
+            )}
+            <div className="mt-6 space-y-6">
+              <ReviewForm vendorId={vendor.id} vendorName={vendor.business_name} />
+              {reviewCount > 0 && <ReviewsList vendorId={vendor.id} />}
+            </div>
+          </section>
+        </div>
+
+        <div>
+          <div className="lg:sticky lg:top-24">
+            <VendorFacts vendor={vendor} />
           </div>
         </div>
       </div>
+
+      {/* More like this */}
+      <section className="border-t border-[rgba(59,50,43,0.14)] dark:border-[rgba(241,232,224,0.16)]">
+        <div className="mx-auto max-w-[1280px] px-5 py-12 md:px-10 md:py-16">
+          <p className={eyebrow}>Keep exploring</p>
+          <h2 className={`${sectionTitle} mt-2`}>
+            You might <em className="italic text-gold-text dark:text-gold-dark">also like</em>
+          </h2>
+          <RelatedVendors currentVendorId={vendor.id} category={vendor.category} eventType={vendor.event_type} />
+        </div>
+      </section>
     </div>
   );
 }
