@@ -15,7 +15,7 @@ const COPY = {
     switchTo: "abroad",
   },
   abroad: {
-    title: ["Planning an event in Ghana from the ", "UK or US", "?"],
+    title: ["Planning an event in Ghana ", "from abroad", "?"],
     body: "Find vendors we've reviewed, see their work and prices in cedis, and message them on WhatsApp from wherever you are.",
     switchTo: "local",
   },
