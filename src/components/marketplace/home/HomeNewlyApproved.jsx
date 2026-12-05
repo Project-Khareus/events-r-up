@@ -3,6 +3,7 @@ import { ArrowRight } from "lucide-react";
 import { createPageUrl } from "../../../utils";
 import VendorCard from "../VendorCard";
 import { fitsOccasion } from "@/lib/occasionFit";
+import { funeralSafeImages } from "@/lib/funeralPhotos";
 
 const EVENT_SECTIONS = [
   { key: "weddings", label: "Weddings" },
@@ -33,7 +34,11 @@ export default function HomeNewlyApproved({ vendors = [], allReviews = [], locat
       : [];
     const ticked = EVENT_SECTIONS.filter((s) => events.includes(s.key));
     ticked.forEach((s) => { matchCount[s.key] += 1; });
-    const matching = ticked.filter((s) => fitsOccasion(v, s.key));
+    // Funerals also needs at least one photo checked as neutral (no wedding or party
+    // photos); the card then only shows those photos.
+    const matching = ticked.filter((s) =>
+      fitsOccasion(v, s.key) && (s.key !== "funeral" || funeralSafeImages(v).length > 0)
+    );
     if (!matching.length) return;
     const target = matching.reduce((best, s) =>
       groupByKey[s.key].assigned.length < groupByKey[best.key].assigned.length ? s : best
@@ -80,6 +85,7 @@ export default function HomeNewlyApproved({ vendors = [], allReviews = [], locat
                 key={vendor.id}
                 vendor={vendor}
                 reviews={allReviews.filter((r) => r.vendor_id === vendor.id)}
+                images={group.key === "funeral" ? funeralSafeImages(vendor) : undefined}
               />
             ))}
           </div>

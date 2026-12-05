@@ -33,15 +33,16 @@ const CATEGORY_LABELS = {
   others: "Others"
 };
 
-export default function VendorCard({ vendor, reviews = [], size = "auto", showCategory = true }) {
+// `images` (optional) limits which photos the card may show, e.g. only funeral-safe ones.
+export default function VendorCard({ vendor, reviews = [], size = "auto", showCategory = true, images }) {
   const [imageError, setImageError] = React.useState(false);
   const currency = vendor ? getCurrencyByCode(vendor.price_currency) : null;
 
   const displayImage = React.useMemo(() => {
-    const allImages = [vendor?.image_url, ...(vendor?.gallery_images || [])].filter(Boolean);
+    const allImages = (images?.length ? images : [vendor?.image_url, ...(vendor?.gallery_images || [])]).filter(Boolean);
     if (allImages.length === 0) return null;
     return allImages[Math.floor(Math.random() * allImages.length)];
-  }, [vendor?.id]);
+  }, [vendor?.id, images?.join("|")]);
 
   const averageRating = reviews.length > 0
     ? reviews.reduce((sum, review) => sum + review.rating, 0) / reviews.length
