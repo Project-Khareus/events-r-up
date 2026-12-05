@@ -191,6 +191,16 @@ export default function VendorMarketplace() {
   // Group vendors by event type for homepage display
   const isHomepage = eventType === "all" && category === "all" && !searchQuery;
 
+  // Real number of vendors per occasion (vendorsByEvent below is capped for display).
+  const occasionCounts = useMemo(() => {
+    const counts = {};
+    homepageVendors.forEach((vendor) => {
+      const events = vendor.event_type ? (Array.isArray(vendor.event_type) ? vendor.event_type : [vendor.event_type]) : [];
+      events.forEach((e) => { counts[e] = (counts[e] || 0) + 1; });
+    });
+    return counts;
+  }, [homepageVendors]);
+
   const vendorsByEvent = useMemo(() => {
     if (!isHomepage) return [];
     const eventOrder = ["weddings", "parties", "conference", "funeral"];
@@ -275,7 +285,7 @@ export default function VendorMarketplace() {
     return (
       <PullToRefresh onRefresh={handleRefresh}>
         <div className="min-h-screen bg-cream dark:bg-[#211B16] pb-[82px] md:pb-0">
-          <HomeMasthead audience={audience} onAudienceChange={setAudience} vendorCount={vendors.length} vendors={vendors}>
+          <HomeMasthead audience={audience} onAudienceChange={setAudience} vendorCount={vendors.length}>
             <SearchBar
               value={searchInput}
               onChange={setSearchInput}
@@ -288,7 +298,7 @@ export default function VendorMarketplace() {
             <div className="px-5 pt-6 md:hidden">
               <HomeMobileFilters {...filterProps} />
             </div>
-            <HomeOccasionDoors vendorsByEvent={vendorsByEvent} />
+            <HomeOccasionDoors counts={occasionCounts} />
             {promoVendor && (
               <>
                 <HomeVendorOfTheWeek vendor={promoVendor} />

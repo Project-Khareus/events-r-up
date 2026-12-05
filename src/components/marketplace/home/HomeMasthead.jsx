@@ -1,31 +1,11 @@
-import { useMemo } from "react";
-import { Link } from "react-router-dom";
 import { BadgeCheck, MessageCircle, Wallet } from "lucide-react";
-import { getVendorUrl } from "@/utils/vendorUrl";
-
-// Hand-picked real photos from vendors' own galleries: photographers' work and millinery.
-// No flyers, logos or AI-generated images. A photo only shows while its vendor is approved
-// and still has that photo; the collage hides itself rather than fall back to random picks.
-const PHOTO_BASE = "https://base44.app/api/apps/69224d81efa2f499554b5019/files/mp/public/69224d81efa2f499554b5019/";
-const SHOWCASE = [
-  { vendorId: "6ac37ee4afb1e35881b32483", file: "e4f431e81_IMG_5552.jpeg", craft: "Wedding photography", focus: "50% 30%" },
-  { vendorId: "6a88a27722b4b012411fee9d", file: "f30aaa774_inbound1306293027417536452.jpg", craft: "Millinery", focus: "50% 28%" },
-  { vendorId: "6a9f2eee6d7ec31008e54a81", file: "7665d82ec_BUSINESS12.jpeg", craft: "Millinery", focus: "50% 20%" },
-  { vendorId: "69e61c6a8a1309b9365197e7", file: "999c380f0_310186.jpg", craft: "Wedding photography", focus: "50% 35%" },
+// Illustrative occasion images for the hero collage.
+const OCCASIONS = [
+  { eventType: "weddings", label: "Weddings", image: "https://media.base44.com/images/public/69224d81efa2f499554b5019/290b267c3_generated_image.png" },
+  { eventType: "parties", label: "Parties", image: "https://media.base44.com/images/public/69224d81efa2f499554b5019/71aed7123_generated_image.png" },
+  { eventType: "conference", label: "Conferences", image: "https://media.base44.com/images/public/69224d81efa2f499554b5019/376180ff6_generated_image.png" },
+  { eventType: "funeral", label: "Funerals", image: "https://media.base44.com/images/public/69224d81efa2f499554b5019/e21bc3fc3_generated_image.png" },
 ];
-
-function useShowcase(vendors) {
-  return useMemo(() => {
-    const byId = new Map(vendors.map((v) => [v.id, v]));
-    const tiles = SHOWCASE.map((pick) => {
-      const vendor = byId.get(pick.vendorId);
-      const src = PHOTO_BASE + pick.file;
-      const stillListed = vendor && [vendor.image_url, ...(vendor.gallery_images || [])].includes(src);
-      return stillListed ? { ...pick, vendor, src } : null;
-    }).filter(Boolean);
-    return tiles.length === SHOWCASE.length ? tiles : [];
-  }, [vendors]);
-}
 
 // The headline is split so one phrase can be set in gold italic.
 const COPY = {
@@ -66,9 +46,8 @@ function AudienceToggle({ audience, onChange }) {
   );
 }
 
-export default function HomeMasthead({ audience = "local", onAudienceChange, vendorCount = 0, vendors = [], children }) {
+export default function HomeMasthead({ audience = "local", onAudienceChange, vendorCount = 0, children }) {
   const copy = COPY[audience] || COPY.local;
-  const showcase = useShowcase(vendors);
   const facts = [
     { icon: BadgeCheck, label: vendorCount ? `${vendorCount} reviewed vendors` : "Every vendor reviewed" },
     { icon: Wallet, label: "Prices in cedis" },
@@ -93,50 +72,32 @@ export default function HomeMasthead({ audience = "local", onAudienceChange, ven
 
         </div>
 
-        {/* Real vendors' work, each tile linking to its vendor */}
-        {showcase.length === 4 ? (
-          <div className="kh-rise-2 relative hidden h-[420px] lg:block">
-            <p className="absolute -top-8 left-0 text-[11px] font-medium uppercase tracking-[0.2em] text-[rgba(248,241,235,0.55)]">
-              Photography & millinery by Khareus vendors
-            </p>
-            <div className="absolute inset-0 grid grid-cols-2 grid-rows-2 gap-4">
-              {showcase.map(({ vendor, src, craft, focus }, index) => (
-                <Link
-                  key={vendor.id}
-                  to={getVendorUrl(vendor)}
-                  className={`group relative overflow-hidden bg-[#1A1511] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-dark ${index % 2 === 1 ? "translate-y-8" : ""}`}
-                >
-                  <img
-                    src={src}
-                    alt={`${craft} by ${vendor.business_name}`}
-                    style={{ objectPosition: focus }}
-                    className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.06]"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-[rgba(42,35,29,0.85)] via-transparent to-transparent" />
-                  <span className="absolute inset-x-3 bottom-3">
-                    <span className="block truncate font-serif text-[20px] italic leading-tight text-cream">{vendor.business_name}</span>
-                    <span className="block truncate text-[11.5px] font-light text-[rgba(248,241,235,0.75)]">{craft}</span>
-                  </span>
-                </Link>
-              ))}
-            </div>
-          </div>
-        ) : (
-          <div className="hidden lg:block" />
-        )}
-
-        {/* Mobile: a swipeable strip of the same vendors */}
-        {showcase.length > 0 && (
-          <div className="order-last -mx-5 flex gap-3 overflow-x-auto px-5 lg:hidden">
-            {showcase.map(({ vendor, src, craft, focus }) => (
-              <Link key={vendor.id} to={getVendorUrl(vendor)} className="relative h-32 w-40 shrink-0 overflow-hidden bg-[#1A1511]">
-                <img src={src} alt={`${craft} by ${vendor.business_name}`} style={{ objectPosition: focus }} className="h-full w-full object-cover" />
-                <div className="absolute inset-0 bg-gradient-to-t from-[rgba(42,35,29,0.85)] to-transparent" />
-                <span className="absolute inset-x-2 bottom-2 truncate font-serif text-[14px] italic text-cream">{vendor.business_name}</span>
-              </Link>
+        {/* Occasion collage */}
+        <div aria-hidden="true" className="kh-rise-2 relative hidden h-[420px] lg:block">
+          <div className="absolute inset-0 grid grid-cols-2 grid-rows-2 gap-4">
+            {OCCASIONS.map((occasion, index) => (
+              <div
+                key={occasion.eventType}
+                className={`relative overflow-hidden ${index % 2 === 1 ? "translate-y-8" : "-translate-y-4"}`}
+              >
+                <img src={occasion.image} alt="" className="h-full w-full object-cover" />
+                <div className="absolute inset-0 bg-gradient-to-t from-[rgba(42,35,29,0.7)] via-transparent to-transparent" />
+                <span className="absolute bottom-3 left-3 font-serif text-[22px] italic text-cream">{occasion.label}</span>
+              </div>
             ))}
           </div>
-        )}
+        </div>
+
+        {/* Mobile: a single strip of occasions */}
+        <div aria-hidden="true" className="order-last -mx-5 flex gap-3 overflow-x-auto px-5 lg:hidden">
+          {OCCASIONS.map((occasion) => (
+            <div key={occasion.eventType} className="relative h-28 w-28 shrink-0 overflow-hidden">
+              <img src={occasion.image} alt="" className="h-full w-full object-cover" />
+              <div className="absolute inset-0 bg-gradient-to-t from-[rgba(42,35,29,0.75)] to-transparent" />
+              <span className="absolute bottom-2 left-2 font-serif text-[15px] italic text-cream">{occasion.label}</span>
+            </div>
+          ))}
+        </div>
         {/* Search runs the full width so the query box has room */}
         <div className="lg:col-span-2 lg:mt-6">
             {/* Search sits on a cream sheet so it reads as the main action */}
