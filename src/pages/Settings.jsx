@@ -146,14 +146,14 @@ export default function Settings() {
                 <div className="space-y-4">
                   <div>
                     <Label>Profile Picture</Label>
-                    <div className="flex items-center gap-4 mt-2">
+                    <div className="flex flex-col items-start gap-4 mt-2 sm:flex-row sm:items-center">
                       <Avatar className="w-20 h-20">
                         <AvatarImage src={userProfile?.avatar_url || user?.profile_picture_url} />
                         <AvatarFallback className="text-2xl bg-gold/15 text-gold-text">
                           {(userProfile?.display_name || user?.full_name)?.[0] || 'U'}
                         </AvatarFallback>
                       </Avatar>
-                      <div>
+                      <div className="w-full min-w-0 sm:w-auto">
                         <Input 
                           type="file" 
                           accept="image/*"
