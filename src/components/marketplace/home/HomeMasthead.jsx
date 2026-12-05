@@ -88,16 +88,7 @@ export default function HomeMasthead({ audience = "local", onAudienceChange, ven
           </div>
         </div>
 
-        {/* Mobile: a single strip of occasions */}
-        <div aria-hidden="true" className="order-last -mx-5 flex gap-3 overflow-x-auto px-5 lg:hidden">
-          {OCCASIONS.map((occasion) => (
-            <div key={occasion.eventType} className="relative h-28 w-28 shrink-0 overflow-hidden">
-              <img src={occasion.image} alt="" className="h-full w-full object-cover" />
-              <div className="absolute inset-0 bg-gradient-to-t from-[rgba(42,35,29,0.75)] to-transparent" />
-              <span className="absolute bottom-2 left-2 font-serif text-[15px] italic text-cream">{occasion.label}</span>
-            </div>
-          ))}
-        </div>
+        {/* No occasion strip on phones: the occasion cards follow right after the hero. */}
         {/* Search runs the full width so the query box has room */}
         <div className="lg:col-span-2 lg:mt-6">
             {/* Search sits on a cream sheet so it reads as the main action */}
