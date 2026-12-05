@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { Link, useNavigate } from "react-router-dom";
 import { createPageUrl } from "../utils";
@@ -111,8 +111,8 @@ export default function Join() {
 
         <div className="hidden md:block h-[180px] overflow-hidden">
           <img
-            src="https://media.base44.com/images/public/69224d81efa2f499554b5019/6a3bb8090_generated_image.png"
-            alt="Candlelit table setting at a Ghanaian celebration"
+            src="https://base44.app/api/apps/69224d81efa2f499554b5019/files/mp/public/69224d81efa2f499554b5019/e40fa61a2_382543.jpg"
+            alt="Guests at a reception, photographed by Ephyajenphotography"
             className="h-full w-full object-cover"
             loading="lazy"
           />
