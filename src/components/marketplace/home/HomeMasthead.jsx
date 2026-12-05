@@ -4,13 +4,11 @@ import { OCCASIONS } from "./HomeOccasionDoors";
 // The headline is split so one phrase can be set in gold italic.
 const COPY = {
   local: {
-    eyebrow: "Ghana's reviewed event marketplace",
     title: ["Ghana's event vendors, ", "properly introduced", "."],
     body: "Every listing is read and approved by a person before it appears. Weddings, parties, conferences and funerals.",
     switchTo: "abroad",
   },
   abroad: {
-    eyebrow: "For the diaspora in the UK & US",
     title: ["Planning an event in Ghana from the ", "UK or US", "?"],
     body: "Find vendors we've reviewed, see their work and prices in cedis, and message them on WhatsApp from wherever you are.",
     switchTo: "local",
@@ -57,8 +55,7 @@ export default function HomeMasthead({ audience = "local", onAudienceChange, ven
           <div className="kh-rise flex flex-wrap items-center gap-3">
             <AudienceToggle audience={audience} onChange={onAudienceChange} />
           </div>
-          <p className="kh-rise mt-7 text-[11.5px] font-medium uppercase tracking-[0.22em] text-gold-dark">{copy.eyebrow}</p>
-          <h1 className="kh-rise-2 mt-3 font-serif text-[42px] font-medium leading-[1.02] tracking-[-0.01em] md:text-[68px]">
+          <h1 className="kh-rise-2 mt-7 font-serif text-[42px] font-medium leading-[1.02] tracking-[-0.01em] md:text-[68px]">
             {copy.title[0]}
             <em className="font-serif italic text-gold-dark">{copy.title[1]}</em>
             {copy.title[2]}
