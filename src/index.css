@@ -252,3 +252,6 @@ button:focus-visible {
 @media (prefers-reduced-motion: reduce) {
   .kh-rise, .kh-rise-2, .kh-rise-3 { animation: none; }
 }
+
+/* The photo viewer keeps its near-black backdrop in dark mode too. */
+.dark [role="dialog"][data-lightbox] { background-color: rgba(20, 16, 13, 0.96) !important; border-color: transparent !important; }
