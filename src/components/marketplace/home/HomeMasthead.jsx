@@ -112,6 +112,11 @@ export default function HomeMasthead({ audience = "local", onAudienceChange, ven
                   {label}
                 </li>
               ))}
+              <li>
+                <a href="#take-part" className="flex items-center gap-1.5 text-[13px] text-gold-dark underline decoration-[rgba(201,160,85,0.4)] underline-offset-4 hover:decoration-gold-dark">
+                  Hosting an event or running a business? Join free →
+                </a>
+              </li>
             </ul>
         </div>
       </div>

@@ -14,6 +14,7 @@ import HomeVendorOfTheWeek from "../components/marketplace/home/HomeVendorOfTheW
 import HomeNewlyApproved from "../components/marketplace/home/HomeNewlyApproved";
 import HomeTrustStrip from "../components/marketplace/home/HomeTrustStrip";
 import HomeHowItWorks from "../components/marketplace/home/HomeHowItWorks";
+import HomeTakePart from "../components/marketplace/home/HomeTakePart";
 import FilterControls from "../components/marketplace/FilterControls";
 import MarketplaceContent from "../components/marketplace/MarketplaceContent";
 import { rankVendors } from "@/lib/semanticSearch";
@@ -323,6 +324,7 @@ export default function VendorMarketplace() {
                 totalCount={homepageVendors.length}
               />
             )}
+            <HomeTakePart />
           </div>
           <HomeHowItWorks audience={audience} />
           <HomeTrustStrip audience={audience} vendors={vendors} capped={rawVendors.length >= 400} />
