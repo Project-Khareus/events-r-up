@@ -51,83 +51,89 @@ export default function VendorCard({ vendor, reviews = [], size = "auto", showCa
 
   if (!vendor) return null;
 
+  const imageCount = [vendor.image_url, ...(vendor.gallery_images || [])].filter(Boolean).length;
+  const hasRating = Boolean(averageRating) && (reviews.length > 0 || vendor.rating);
+
   return (
     <div className="relative block h-full">
-      <Link to={getVendorUrl(vendor)} className="block h-full focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#A97E2E]">
-        <div className="group h-full flex flex-col overflow-hidden rounded-none border border-[rgba(59,50,43,0.14)] dark:border-[rgba(241,232,224,0.16)] bg-linen dark:bg-[#2A231D] transition-colors duration-300 hover:border-[rgba(59,50,43,0.28)] dark:hover:border-[rgba(241,232,224,0.3)]">
-          <div className="relative aspect-square overflow-hidden bg-linen dark:bg-[#211B16] shrink-0">
-            {displayImage && !imageError ? (
-              <img
-                src={displayImage}
-                alt={vendor.business_name}
-                className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-                onError={() => setImageError(true)}
-                loading="lazy"
-                width="400"
-                height="400"
-              />
-            ) : (
-              <div className="w-full h-full flex items-center justify-center bg-linen dark:bg-[#211B16]">
-                <span className="text-5xl font-serif text-[rgba(59,50,43,0.25)] dark:text-[rgba(241,232,224,0.25)]">
-                  {vendor.business_name?.[0]?.toUpperCase()}
-                </span>
-              </div>
-            )}
+      <Link
+        to={getVendorUrl(vendor)}
+        className="group block h-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A97E2E] focus-visible:ring-offset-2 focus-visible:ring-offset-cream"
+      >
+        <div className="relative aspect-[4/5] overflow-hidden bg-[#EFE4D8] dark:bg-[#211B16]">
+          {displayImage && !imageError ? (
+            <img
+              src={displayImage}
+              alt={vendor.business_name}
+              className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.06]"
+              onError={() => setImageError(true)}
+              loading="lazy"
+              width="400"
+              height="500"
+            />
+          ) : (
+            <div className="flex h-full w-full items-center justify-center bg-[#EFE4D8] dark:bg-[#211B16]">
+              <span className="font-serif text-6xl italic text-[rgba(59,50,43,0.25)] dark:text-[rgba(241,232,224,0.25)]">
+                {vendor.business_name?.[0]?.toUpperCase()}
+              </span>
+            </div>
+          )}
 
-            {vendor.gallery_images && vendor.gallery_images.length > 0 && (
-              <div className="absolute bottom-2 right-2 bg-linen/95 dark:bg-[#2A231D]/95 text-ink dark:text-[#F1E8E0] px-1.5 py-0.5 rounded-none flex items-center gap-1 text-[11px] font-normal">
-                <svg className="h-3 w-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          {/* Soft shade so the chips stay legible on bright photos */}
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/3 bg-gradient-to-t from-[rgba(42,35,29,0.55)] to-transparent opacity-80 transition-opacity duration-500 group-hover:opacity-100" />
+
+          {showCategory && categories.length > 0 && (
+            <span className="absolute left-2.5 top-2.5 bg-cream/95 px-2 py-1 text-[10.5px] font-medium uppercase tracking-[0.08em] text-ink dark:bg-[#2A231D]/95 dark:text-[#F1E8E0]">
+              {CATEGORY_LABELS[categories[0]] || categories[0]}
+            </span>
+          )}
+
+          <div className="absolute inset-x-2.5 bottom-2.5 flex items-end justify-between gap-2">
+            {hasRating ? (
+              <span className="inline-flex items-center gap-1 bg-cream/95 px-2 py-1 text-[11.5px] font-medium text-ink dark:bg-[#2A231D]/95 dark:text-[#F1E8E0]">
+                <Star className="h-3 w-3 fill-[#A97E2E] text-[#A97E2E]" />
+                {averageRating.toFixed(1)}
+                {reviews.length > 0 && <span className="font-light opacity-60">({reviews.length})</span>}
+              </span>
+            ) : (
+              <span />
+            )}
+            {imageCount > 1 && (
+              <span className="inline-flex items-center gap-1 text-[11px] font-medium text-cream drop-shadow">
+                <svg className="h-3.5 w-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z" />
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 13a3 3 0 11-6 0 3 3 0 016 0z" />
                 </svg>
-                {vendor.gallery_images.length + 1}
-              </div>
-            )}
-          </div>
-
-          <div className="pt-2.5 pb-[13px] px-3 flex flex-col flex-1">
-            {showCategory && categories.length > 0 && (
-              <span className="text-[12px] font-normal text-gold-text dark:text-gold-dark mb-1.5">
-                {CATEGORY_LABELS[categories[0]] || categories[0]}
+                {imageCount}
               </span>
             )}
+          </div>
+        </div>
 
-            <h3 className="font-serif font-medium text-[19px] leading-tight text-ink dark:text-[#F1E8E0] line-clamp-1 mb-1">
-              {vendor.business_name}
-            </h3>
-
-            {getVendorLocations(vendor).length > 0 && (
-              <div className="flex items-center gap-1 text-[12px] font-light text-[rgba(59,50,43,0.62)] dark:text-[rgba(241,232,224,0.66)] mb-2.5">
+        <div className="pt-3">
+          <h3 className="line-clamp-1 font-serif text-[21px] font-medium leading-tight text-ink decoration-[#A97E2E] decoration-1 underline-offset-4 group-hover:underline dark:text-[#F1E8E0]">
+            {vendor.business_name}
+          </h3>
+          <div className="mt-1 flex items-center justify-between gap-3">
+            {getVendorLocations(vendor).length > 0 ? (
+              <span className="flex min-w-0 items-center gap-1 text-[12.5px] font-light text-[rgba(59,50,43,0.65)] dark:text-[rgba(241,232,224,0.66)]">
                 <MapPin className="h-3 w-3 shrink-0" />
                 <span className="truncate">{formatVendorLocationsShort(vendor)}</span>
-              </div>
+              </span>
+            ) : (
+              <span />
             )}
-
-            <div className="flex items-center justify-between mt-auto pt-2.5 border-t border-[rgba(59,50,43,0.14)] dark:border-[rgba(241,232,224,0.16)]">
-              <div className="flex items-center gap-1">
-                {(averageRating || reviews.length > 0) && (
-                  <>
-                    <Star className="h-3.5 w-3.5 fill-[#A97E2E] text-[#A97E2E] shrink-0" />
-                    <span className="text-[12px] text-ink dark:text-[#F1E8E0]">
-                      {averageRating ? averageRating.toFixed(1) : 'New'}
-                    </span>
-                    {reviews.length > 0 && (
-                      <span className="text-[11px] text-[rgba(59,50,43,0.45)] dark:text-[rgba(241,232,224,0.5)]">({reviews.length})</span>
-                    )}
-                  </>
-                )}
-              </div>
-              {vendor.starting_price && currency && (
-                <span className="text-[14px] font-medium tabular-nums text-ink dark:text-[#F1E8E0]">
-                  <span className="text-[11px] font-normal text-[rgba(59,50,43,0.6)] dark:text-[rgba(241,232,224,0.6)] mr-1">From</span>{formatPrice(vendor.starting_price, currency)}
-                </span>
-              )}
-            </div>
+            {vendor.starting_price && currency && (
+              <span className="shrink-0 text-[13.5px] font-medium tabular-nums text-ink dark:text-[#F1E8E0]">
+                <span className="mr-1 text-[11px] font-light text-[rgba(59,50,43,0.6)] dark:text-[rgba(241,232,224,0.6)]">from</span>
+                {formatPrice(vendor.starting_price, currency)}
+              </span>
+            )}
           </div>
         </div>
       </Link>
-      <div className="absolute top-2 right-2 z-10">
-        <VendorFavoriteButton vendorId={vendor.id} size="icon" className="bg-linen/90 hover:bg-linen border-0 h-7 w-7 rounded-full" />
+      <div className="absolute right-2.5 top-2.5 z-10">
+        <VendorFavoriteButton vendorId={vendor.id} size="icon" className="h-8 w-8 rounded-full border-0 bg-cream/90 hover:bg-cream" />
       </div>
     </div>
   );

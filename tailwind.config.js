@@ -24,6 +24,10 @@ module.exports = {
   				DEFAULT: '#3B322B',
   				deep: '#2A231D'
   			},
+  			kente: {
+  				green: '#1F6B45',
+  				red: '#B5432F'
+  			},
   			gold: {
   				DEFAULT: '#A97E2E',
   				text: '#8A6522',

@@ -220,3 +220,35 @@ button:focus-visible {
 .dark .vendor-editor .vendor-editor-form [role="combobox"],
 .dark .vendor-editor .vendor-editor-form .ql-toolbar,
 .dark .vendor-editor .vendor-editor-form .ql-container { background-color: #211B16; border-color: rgba(241, 232, 224, 0.2); }
+/* ── Celebration accents ─────────────────────────────────────────────
+   A thin kente-inspired band (gold, green, red, black) used as Khareus'
+   signature divider, and a soft gold glow for dark hero surfaces. */
+.kente-band {
+  height: 8px;
+  background-image: repeating-linear-gradient(
+    90deg,
+    #C9A055 0 22px,
+    #1F6B45 22px 30px,
+    #C9A055 30px 52px,
+    #2A231D 52px 58px,
+    #B5432F 58px 66px,
+    #2A231D 66px 72px
+  );
+}
+.kente-band-thin { height: 4px; }
+.hero-glow {
+  background:
+    radial-gradient(ellipse 60% 70% at 85% 30%, rgba(201, 160, 85, 0.22), transparent 60%),
+    radial-gradient(ellipse 50% 60% at 0% 100%, rgba(181, 67, 47, 0.14), transparent 60%),
+    #2A231D;
+}
+@keyframes kh-rise {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
+}
+.kh-rise { animation: kh-rise 0.7s cubic-bezier(0.2, 0.75, 0.25, 1) both; }
+.kh-rise-2 { animation: kh-rise 0.7s 0.08s cubic-bezier(0.2, 0.75, 0.25, 1) both; }
+.kh-rise-3 { animation: kh-rise 0.7s 0.16s cubic-bezier(0.2, 0.75, 0.25, 1) both; }
+@media (prefers-reduced-motion: reduce) {
+  .kh-rise, .kh-rise-2, .kh-rise-3 { animation: none; }
+}

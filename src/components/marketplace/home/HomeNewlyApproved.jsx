@@ -1,5 +1,5 @@
-import React from "react";
 import { Link } from "react-router-dom";
+import { ArrowRight } from "lucide-react";
 import { createPageUrl } from "../../../utils";
 import VendorCard from "../VendorCard";
 
@@ -49,28 +49,33 @@ export default function HomeNewlyApproved({ vendors = [], allReviews = [], locat
   const seeAllUrl = (key) => `${createPageUrl("VendorMarketplace")}?event=${key}`;
 
   return (
-    <section className="px-5 md:px-10 py-8 md:py-12 space-y-8 md:space-y-10">
-      {displayGroups.map((group) => (
+    <section className="space-y-14 px-5 py-12 md:space-y-20 md:px-10 md:py-16">
+      {displayGroups.map((group, index) => (
         <div key={group.key}>
-          <div className="flex items-baseline justify-between gap-4 mb-4 md:mb-5">
-            <h2 className="font-medium text-[22px] md:text-[27px] text-ink dark:text-[#F1E8E0]">
-              {group.label}
-              {location ? ` in ${location}` : ""}
-            </h2>
+          <div className="mb-6 flex items-end justify-between gap-4 border-b border-[rgba(59,50,43,0.18)] pb-4 dark:border-[rgba(241,232,224,0.16)] md:mb-8">
+            <div className="flex items-baseline gap-3 md:gap-4">
+              <span className="font-serif text-[18px] italic text-gold-text dark:text-gold-dark md:text-[22px]">
+                {String(index + 1).padStart(2, "0")}
+              </span>
+              <h2 className="font-serif text-[30px] font-medium leading-none text-ink dark:text-[#F1E8E0] md:text-[44px]">
+                {group.label}
+                {location ? <em className="italic text-gold-text dark:text-gold-dark"> in {location}</em> : ""}
+              </h2>
+            </div>
             <Link
               to={seeAllUrl(group.key)}
-              className="text-[12.5px] text-gold-text dark:text-gold-dark hover:underline whitespace-nowrap"
+              className="group inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap text-[13px] font-medium text-ink hover:text-gold-text dark:text-[#F1E8E0] dark:hover:text-gold-dark"
             >
               {`See all ${formatMilestone(group.count)}`}
+              <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
             </Link>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-3 md:gap-5">
+          <div className="grid grid-cols-2 gap-x-3 gap-y-8 md:gap-x-6 md:gap-y-10 lg:grid-cols-4">
             {group.vendors.map((vendor) => (
               <VendorCard
                 key={vendor.id}
                 vendor={vendor}
-                showCategory={false}
                 reviews={allReviews.filter((r) => r.vendor_id === vendor.id)}
               />
             ))}

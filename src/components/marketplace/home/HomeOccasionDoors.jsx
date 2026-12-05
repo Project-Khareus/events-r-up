@@ -1,8 +1,9 @@
 import React from "react";
 import { Link } from "react-router-dom";
+import { ArrowRight } from "lucide-react";
 import { createPageUrl } from "../../../utils";
 
-const OCCASIONS = [
+export const OCCASIONS = [
   {
     eventType: "weddings",
     label: "Weddings",
@@ -61,49 +62,56 @@ export default function HomeOccasionDoors({ vendorsByEvent = [] }) {
   }, [vendorsByEvent]);
 
   return (
-    <section className="px-5 md:px-10 py-8 md:py-12">
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-5">
-        {OCCASIONS.map((occasion) => {
+    <section className="px-5 py-12 md:px-10 md:py-20">
+      <div className="mb-8 flex flex-wrap items-end justify-between gap-4 md:mb-10">
+        <div>
+          <p className="text-[11.5px] font-medium uppercase tracking-[0.22em] text-gold-text dark:text-gold-dark">Start with the occasion</p>
+          <h2 className="mt-2 font-serif text-[36px] font-medium leading-[1.05] text-ink dark:text-[#F1E8E0] md:text-[52px]">
+            What are you <em className="italic text-gold-text dark:text-gold-dark">planning</em>?
+          </h2>
+        </div>
+        <p className="max-w-[320px] text-[14px] font-light leading-relaxed text-[rgba(59,50,43,0.65)] dark:text-[rgba(241,232,224,0.66)]">
+          Each occasion has its own shortlist of vendors, from décor and catering to MCs and ushers.
+        </p>
+      </div>
+
+      <div className="grid grid-cols-2 gap-3 md:gap-5 lg:grid-cols-4">
+        {OCCASIONS.map((occasion, index) => {
           const groupVendors = byEvent[occasion.eventType] || [];
-
           return (
-            <div key={occasion.eventType}>
-              <Link
-                to={createPageUrl(occasion.page)}
-                className="relative block h-[132px] md:h-[236px] overflow-hidden bg-linen dark:bg-[#2A231D] border border-[rgba(59,50,43,0.14)] dark:border-[rgba(241,232,224,0.16)] group focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#A97E2E]"
-              >
-                <img
-                  src={occasion.image}
-                  alt={`${occasion.label} vendors on Khareus`}
-                  loading="lazy"
-                  className="absolute inset-0 h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                />
-                <div
-                  className="absolute inset-x-0 bottom-0 h-2/3"
-                  style={{ background: "linear-gradient(to top, rgba(42,35,29,0.92), rgba(42,35,29,0.35))" }}
-                />
-                <div className="absolute inset-x-0 bottom-0 p-3 md:p-4">
-                  <p className=" font-medium text-[16px] md:text-[21px] text-[#F8F1EB]">
-                    {occasion.label}
-                  </p>
-                  <p className="mt-0.5 text-[11.5px] font-light text-[#F8F1EB]">
-                    {groupVendors.length} approved vendors
-                  </p>
+            <Link
+              key={occasion.eventType}
+              to={createPageUrl(occasion.page)}
+              className="group relative block aspect-[3/4] overflow-hidden bg-[#2A231D] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A97E2E]"
+            >
+              <img
+                src={occasion.image}
+                alt={`${occasion.label} vendors on Khareus`}
+                loading="lazy"
+                className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.06]"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-[rgba(42,35,29,0.94)] via-[rgba(42,35,29,0.25)] to-transparent" />
+              <span className="absolute left-3 top-3 font-serif text-[15px] italic text-[rgba(248,241,235,0.85)] md:left-5 md:top-5 md:text-[18px]">
+                {String(index + 1).padStart(2, "0")}
+              </span>
+              <div className="absolute inset-x-0 bottom-0 p-3 md:p-5">
+                <p className="font-serif text-[26px] font-medium leading-none text-cream md:text-[40px]">{occasion.label}</p>
+                <p className="mt-2 flex items-center gap-2 text-[12px] font-light text-[rgba(248,241,235,0.85)] md:text-[13px]">
+                  <span className="inline-block h-px w-5 bg-gold-dark" />
+                  {groupVendors.length} approved vendors
+                </p>
+                <div className="mt-3 hidden flex-wrap gap-1.5 md:flex">
+                  {occasion.categories.slice(0, 3).map((cat) => (
+                    <span key={cat.id} className="border border-[rgba(248,241,235,0.3)] px-2 py-0.5 text-[11px] font-light text-[rgba(248,241,235,0.9)]">
+                      {cat.name}
+                    </span>
+                  ))}
                 </div>
-              </Link>
-
-              <div className="mt-2.5 flex flex-wrap gap-x-3 gap-y-1">
-                {occasion.categories.map((cat) => (
-                  <Link
-                    key={cat.id}
-                    to={`${createPageUrl(occasion.page)}?category=${cat.id}`}
-                    className="text-[11px] font-light text-[rgba(59,50,43,0.62)] dark:text-[rgba(241,232,224,0.66)] hover:underline"
-                  >
-                    {cat.name}
-                  </Link>
-                ))}
+                <span className="mt-4 hidden items-center gap-1.5 text-[12.5px] font-medium text-gold-dark transition-all group-hover:gap-2.5 md:inline-flex">
+                  Browse {occasion.label.toLowerCase()} <ArrowRight className="h-3.5 w-3.5" />
+                </span>
               </div>
-            </div>
+            </Link>
           );
         })}
       </div>
