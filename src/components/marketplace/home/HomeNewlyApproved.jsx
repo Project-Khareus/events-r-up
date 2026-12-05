@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
 import { createPageUrl } from "../../../utils";
 import VendorCard from "../VendorCard";
+import { fitsOccasion } from "@/lib/occasionFit";
 
 const EVENT_SECTIONS = [
   { key: "weddings", label: "Weddings" },
@@ -18,9 +19,10 @@ const formatMilestone = (count) => {
 export default function HomeNewlyApproved({ vendors = [], allReviews = [], location, totalCount }) {
   if (!vendors.length) return null;
 
-  // Each vendor appears in exactly ONE section so nothing repeats, but vendors
-  // are spread evenly: each goes to the matching category with the fewest
-  // vendors so far, so no section starves.
+  // Each vendor appears in exactly ONE section so nothing repeats, and only in a
+  // section its photos suit (see fitsOccasion): a wedding planner who also ticked
+  // Funerals is shown under Weddings or Parties, never under Funerals. Within the
+  // sections that suit them, vendors go where there are fewest so far.
   const groups = EVENT_SECTIONS.map((section) => ({ ...section, count: 0, assigned: [] }));
   const groupByKey = Object.fromEntries(groups.map((g) => [g.key, g]));
   const matchCount = Object.fromEntries(EVENT_SECTIONS.map((s) => [s.key, 0]));
@@ -29,9 +31,10 @@ export default function HomeNewlyApproved({ vendors = [], allReviews = [], locat
     const events = v.event_type
       ? Array.isArray(v.event_type) ? v.event_type : [v.event_type]
       : [];
-    const matching = EVENT_SECTIONS.filter((s) => events.includes(s.key));
+    const ticked = EVENT_SECTIONS.filter((s) => events.includes(s.key));
+    ticked.forEach((s) => { matchCount[s.key] += 1; });
+    const matching = ticked.filter((s) => fitsOccasion(v, s.key));
     if (!matching.length) return;
-    matching.forEach((s) => { matchCount[s.key] += 1; });
     const target = matching.reduce((best, s) =>
       groupByKey[s.key].assigned.length < groupByKey[best.key].assigned.length ? s : best
     );
