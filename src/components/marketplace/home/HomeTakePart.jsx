@@ -86,7 +86,7 @@ export default function HomeTakePart() {
           <p className="mt-3 max-w-[440px] text-[14.5px] font-light leading-relaxed text-[rgba(59,50,43,0.75)] dark:text-[rgba(241,232,224,0.72)] md:text-[15.5px]">
             {hasListing
               ? "New photos, prices and services help families choose you. Update your listing any time."
-              : "Caterers, decorators, photographers, MCs, ushers and more. Get in front of families planning from Ghana, the UK and the US."}
+              : "Caterers, decorators, photographers, MCs, ushers and more. Get in front of families planning from Ghana and abroad."}
           </p>
           <div className="mt-auto flex flex-wrap items-center gap-x-5 gap-y-3 pt-7">
             <Link
