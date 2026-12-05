@@ -7,7 +7,7 @@ const STEPS = {
   abroad: [
     { title: "Shortlist from abroad", body: "Browse vendors we've reviewed in Accra, Kumasi and beyond, on your own time zone." },
     { title: "See real work, priced in cedis", body: "Photos of past events and starting prices, so you can budget before you call home." },
-    { title: "Plan it on WhatsApp", body: "Message vendors from the UK or US, request quotes, and keep everything in one chat." },
+    { title: "Plan it on WhatsApp", body: "Message vendors from wherever you live, request quotes, and keep everything in one chat." },
   ],
 };
 

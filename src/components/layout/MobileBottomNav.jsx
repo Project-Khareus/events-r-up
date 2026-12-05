@@ -95,7 +95,7 @@ export default function MobileBottomNav() {
     {
       icon: Store,
       title: "List your business",
-      body: "Get in front of families planning from Ghana, the UK and the US.",
+      body: "Get in front of families planning from Ghana and abroad.",
       page: "VendorSignup",
     },
   ];
