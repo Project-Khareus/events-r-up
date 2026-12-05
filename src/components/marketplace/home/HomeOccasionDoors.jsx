@@ -8,7 +8,9 @@ export const OCCASIONS = [
     eventType: "weddings",
     label: "Weddings",
     page: "Weddings",
-    image: "https://media.base44.com/images/public/69224d81efa2f499554b5019/290b267c3_generated_image.png",
+    image: "https://base44.app/api/apps/69224d81efa2f499554b5019/files/mp/public/69224d81efa2f499554b5019/53866ca2e_IMG_4387.jpeg",
+    credit: "De Gospel Visuals",
+    focus: "50% 35%",
     categories: [
       { name: "Photography & Videography", id: "photography_videography" },
       { name: "Catering", id: "catering" },
@@ -21,7 +23,9 @@ export const OCCASIONS = [
     eventType: "parties",
     label: "Parties",
     page: "Parties",
-    image: "https://media.base44.com/images/public/69224d81efa2f499554b5019/71aed7123_generated_image.png",
+    image: "https://base44.app/api/apps/69224d81efa2f499554b5019/files/mp/public/69224d81efa2f499554b5019/c83f9b132_IMG_0498.jpeg",
+    credit: "Whispers Curates",
+    focus: "45% 50%",
     categories: [
       { name: "Event Venues", id: "event_grounds" },
       { name: "Music / Karaoke", id: "music_karaoke_mc" },
@@ -34,7 +38,9 @@ export const OCCASIONS = [
     eventType: "conference",
     label: "Conferences",
     page: "Conference",
-    image: "https://media.base44.com/images/public/69224d81efa2f499554b5019/376180ff6_generated_image.png",
+    image: "https://base44.app/api/apps/69224d81efa2f499554b5019/files/mp/public/69224d81efa2f499554b5019/1aac44bc0_IMG_3166.jpeg",
+    credit: "Whispers Curates",
+    focus: "50% 50%",
     categories: [
       { name: "Conference Facilities", id: "conference_facilities" },
       { name: "Rapporteur Services", id: "rapporteur_services" },
@@ -45,7 +51,9 @@ export const OCCASIONS = [
     eventType: "funeral",
     label: "Funerals",
     page: "Funeral",
-    image: "https://media.base44.com/images/public/69224d81efa2f499554b5019/e21bc3fc3_generated_image.png",
+    image: "https://base44.app/api/apps/69224d81efa2f499554b5019/files/mp/public/69224d81efa2f499554b5019/10b88da810240546369d67b69abbb8fc_IMG_6802.jpeg",
+    credit: "Agyeiwaa Ushering Agency",
+    focus: "50% 30%",
     categories: [
       { name: "Caskets", id: "caskets" },
       { name: "Catering & Drinks", id: "catering_drinks" },
@@ -88,9 +96,13 @@ export default function HomeOccasionDoors({ vendorsByEvent = [] }) {
                 src={occasion.image}
                 alt={`${occasion.label} vendors on Khareus`}
                 loading="lazy"
+                style={{ objectPosition: occasion.focus }}
                 className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.06]"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-[rgba(42,35,29,0.94)] via-[rgba(42,35,29,0.25)] to-transparent" />
+              <span className="absolute right-2 top-2.5 max-w-[75%] bg-[rgba(42,35,29,0.7)] px-1.5 py-0.5 text-right text-[9.5px] font-light leading-snug text-[rgba(248,241,235,0.9)] md:right-4 md:top-5 md:text-[10.5px]">
+                Photo · {occasion.credit}
+              </span>
               <span className="absolute left-3 top-3 font-serif text-[15px] italic text-[rgba(248,241,235,0.85)] md:left-5 md:top-5 md:text-[18px]">
                 {String(index + 1).padStart(2, "0")}
               </span>
