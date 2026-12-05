@@ -54,6 +54,44 @@ export default function SupportChatBot() {
     return () => { clearTimeout(timer); window.removeEventListener('cookie-consent-change', maybeShow); };
   }, []);
 
+  // The bubble never lingers: it goes away by itself after a few seconds, as soon
+  // as the visitor scrolls, or if the window becomes phone-sized.
+  useEffect(() => {
+    if (!showPromo) return;
+    const hide = () => setShowPromo(false);
+    const onResize = () => { if (window.innerWidth < 768) hide(); };
+    const timer = setTimeout(hide, 6000);
+    window.addEventListener('scroll', hide, { passive: true, once: true });
+    window.addEventListener('resize', onResize);
+    return () => {
+      clearTimeout(timer);
+      window.removeEventListener('scroll', hide);
+      window.removeEventListener('resize', onResize);
+    };
+  }, [showPromo]);
+
+  // On phones the round chat button steps aside while the footer is on screen,
+  // so it never sits on top of the footer links.
+  const [footerInView, setFooterInView] = useState(false);
+  useEffect(() => {
+    let frame = 0;
+    const check = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        const footer = document.querySelector('footer');
+        setFooterInView(!!footer && footer.getBoundingClientRect().top < window.innerHeight);
+      });
+    };
+    check();
+    window.addEventListener('scroll', check, { passive: true });
+    window.addEventListener('resize', check);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('scroll', check);
+      window.removeEventListener('resize', check);
+    };
+  }, []);
+
   const sendMessage = async (e) => {
     e?.preventDefault();
     if (!input.trim() || loading) return;
@@ -140,7 +178,7 @@ export default function SupportChatBot() {
       {/* Floating Button */}
       {(consentDecided || open) && <button
         onClick={() => { setOpen(o => !o); setShowPromo(false); }}
-        className="fixed bottom-24 md:bottom-6 right-4 z-50 w-14 h-14 rounded-full bg-ink hover:bg-ink-deep text-cream border border-[rgba(169,126,46,0.5)] flex items-center justify-center transition-colors"
+        className={`fixed bottom-24 md:bottom-6 right-4 z-50 w-14 h-14 rounded-full bg-ink hover:bg-ink-deep text-cream border border-[rgba(169,126,46,0.5)] flex items-center justify-center transition-[colors,opacity] ${footerInView && !open ? 'max-md:pointer-events-none max-md:opacity-0' : ''}`}
         aria-label="Open Support Chat"
       >
         {open ? <X className="h-6 w-6" /> : <MessageCircle className="h-6 w-6" />}
