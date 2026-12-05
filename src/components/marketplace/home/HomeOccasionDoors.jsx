@@ -83,26 +83,28 @@ export default function HomeOccasionDoors({ counts = {} }) {
             <Link
               key={occasion.eventType}
               to={createPageUrl(occasion.page)}
-              className="group relative block aspect-[3/4] overflow-hidden bg-[#2A231D] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A97E2E]"
+              className="group flex flex-col overflow-hidden bg-[#2A231D] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A97E2E]"
             >
-              <img
-                src={occasion.image}
-                alt={`${occasion.label} vendors on Khareus`}
-                loading="lazy"
-                style={{ objectPosition: occasion.focus }}
-                className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.06]"
-              />
-              <div className="absolute inset-0 bg-gradient-to-t from-[rgba(42,35,29,0.92)] via-[rgba(42,35,29,0.2)] to-transparent" />
-              <span className="absolute right-2 top-2.5 max-w-[75%] bg-[rgba(42,35,29,0.6)] px-1.5 py-0.5 text-right text-[9.5px] font-light leading-snug text-[rgba(248,241,235,0.85)] md:right-3 md:top-3 md:text-[10px]">
-                Photo · {occasion.credit}
-              </span>
-              <div className="absolute inset-x-0 bottom-0 p-4 md:p-6">
-                <p className="font-serif text-[28px] font-medium leading-none text-cream md:text-[42px]">{occasion.label}</p>
-                <p className="mt-2.5 flex items-center gap-2 text-[12.5px] font-light text-[rgba(248,241,235,0.85)] md:text-[13.5px]">
-                  <span className="inline-block h-px w-5 bg-gold-dark" />
+              {/* Photo on top; the text sits on a solid band so it reads on any photo */}
+              <div className="relative aspect-[4/3] overflow-hidden">
+                <img
+                  src={occasion.image}
+                  alt={`${occasion.label} vendors on Khareus`}
+                  loading="lazy"
+                  style={{ objectPosition: occasion.focus }}
+                  className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.06]"
+                />
+                <div className="absolute inset-x-0 bottom-0 h-1/4 bg-gradient-to-t from-[#2A231D] to-transparent" />
+                <span className="absolute right-3 top-3 hidden max-w-[75%] bg-[rgba(42,35,29,0.6)] px-1.5 py-0.5 text-right text-[10px] font-light leading-snug text-[rgba(248,241,235,0.85)] md:block">
+                  Photo · {occasion.credit}
+                </span>
+              </div>
+              <div className="flex-1 border-t-2 border-gold-dark px-4 pb-5 pt-4 md:px-6 md:pb-6 md:pt-5">
+                <p className="font-serif text-[26px] font-medium leading-none text-cream md:text-[38px]">{occasion.label}</p>
+                <p className="mt-2.5 text-[12.5px] text-[rgba(248,241,235,0.82)] md:text-[14px]">
                   {count} approved {count === 1 ? "vendor" : "vendors"}
                 </p>
-                <span className="mt-4 hidden items-center gap-1.5 text-[13px] font-medium text-gold-dark transition-all group-hover:gap-2.5 md:inline-flex">
+                <span className="mt-3 inline-flex items-center gap-1.5 text-[12.5px] font-medium text-gold-dark transition-all group-hover:gap-2.5 md:text-[13px]">
                   Browse {occasion.label.toLowerCase()} <ArrowRight className="h-3.5 w-3.5" />
                 </span>
               </div>
