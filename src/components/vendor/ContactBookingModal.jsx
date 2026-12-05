@@ -24,7 +24,6 @@ export default function ContactBookingModal({ vendor, trigger }) {
         data-kh-panel
         className="max-h-[90vh] max-w-lg gap-0 overflow-y-auto rounded-none border-[rgba(59,50,43,0.18)] bg-cream p-0 text-ink sm:rounded-none dark:border-[rgba(241,232,224,0.16)] dark:text-[#F1E8E0]"
       >
-        <div className="kente-band kente-band-thin" />
         <DialogHeader className="space-y-0 px-6 pb-2 pt-7 text-left">
           <p className="text-[11px] font-medium uppercase tracking-[0.22em] text-gold-text dark:text-gold-dark">Contact or book</p>
           <DialogTitle className="mt-2 pr-6 font-serif text-[30px] font-medium leading-[1.05] tracking-normal">
