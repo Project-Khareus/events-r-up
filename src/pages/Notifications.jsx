@@ -63,7 +63,7 @@ export default function Notifications() {
 
   if (!user || isLoading) {
     return (
-      <div className="min-h-screen bg-cream flex items-center justify-center">
+      <div className="min-h-screen bg-cream dark:bg-[#211B16] flex items-center justify-center">
         <Loader2 className="h-8 w-8 animate-spin text-gold-text" />
       </div>
     );
@@ -76,12 +76,12 @@ export default function Notifications() {
   };
 
   return (
-    <PullToRefresh onRefresh={handleRefresh}><div className="min-h-screen bg-cream">
-      <div className="max-w-4xl mx-auto px-6 py-12">
+    <PullToRefresh onRefresh={handleRefresh}><div className="min-h-screen bg-cream dark:bg-[#211B16] pb-[96px] md:pb-0">
+      <div className="max-w-4xl mx-auto px-5 py-10 md:px-6 md:py-12">
         <div className="flex items-center justify-between mb-8">
             <div>
-                <h1 className="text-3xl font-bold text-slate-900 mb-2">Notifications</h1>
-                <p className="text-slate-600">Stay updated on vendor submissions, bookings, and messages</p>
+                <h1 className="font-serif text-[36px] font-medium leading-none text-ink dark:text-[#F1E8E0] md:text-[44px] mb-2">Notifications</h1>
+                <p className="text-[14.5px] font-light text-[rgba(59,50,43,0.7)] dark:text-[rgba(241,232,224,0.7)]">Stay updated on vendor submissions, bookings, and messages</p>
             </div>
             {unreadCount > 0 && (
                 <Button 
@@ -96,10 +96,10 @@ export default function Notifications() {
         </div>
         
         {notifications.length === 0 ? (
-            <Card className="p-12 text-center rounded-2xl border-slate-200">
-            <Bell className="h-16 w-16 text-slate-300 mx-auto mb-4" />
-            <h2 className="text-xl font-semibold text-slate-700 mb-2">No notifications yet</h2>
-            <p className="text-slate-500">
+            <Card className="p-12 text-center rounded-none border-[rgba(59,50,43,0.14)] bg-linen shadow-none dark:border-[rgba(241,232,224,0.16)] dark:bg-[#2A231D]">
+            <Bell className="h-14 w-14 text-gold mx-auto mb-4" strokeWidth={1.3} />
+            <h2 className="font-serif text-[26px] font-medium text-ink dark:text-[#F1E8E0] mb-2">No notifications yet</h2>
+            <p className="font-light text-[rgba(59,50,43,0.7)] dark:text-[rgba(241,232,224,0.7)]">
                 You'll see booking updates and messages here
             </p>
             </Card>

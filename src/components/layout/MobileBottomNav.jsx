@@ -78,9 +78,11 @@ export default function MobileBottomNav() {
   });
   const unread = notifications.filter((n) => !n.is_read).length;
 
+  // Page links are lowercase (createPageUrl), so compare without case.
+  const current = pathname.toLowerCase().replace(/\/+$/, "") || "/";
   const isActive = (item) => {
-    if (item.page === "VendorMarketplace") return pathname === "/" || pathname === "/VendorMarketplace";
-    return pathname === `/${item.page}`;
+    if (item.page === "VendorMarketplace") return current === "/" || current === createPageUrl("VendorMarketplace");
+    return current === createPageUrl(item.page);
   };
 
   const choices = [

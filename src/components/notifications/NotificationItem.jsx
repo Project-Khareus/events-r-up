@@ -18,7 +18,7 @@ const icons = {
 
 const HAIRLINE = "border-[rgba(59,50,43,0.14)] dark:border-[rgba(241,232,224,0.16)]";
 const INK = "text-ink dark:text-[#F1E8E0]";
-const MUTED = "text-[rgba(59,50,43,0.62)] dark:text-[rgba(241,232,224,0.66)]";
+const MUTED = "text-[rgba(59,50,43,0.74)] dark:text-[rgba(241,232,224,0.76)]";
 
 export default function NotificationItem({ notification, onRead, compact = false }) {
   const Icon = icons[notification.type] || Bell;
@@ -80,7 +80,7 @@ export default function NotificationItem({ notification, onRead, compact = false
       HAIRLINE,
       notification.is_read
         ? "bg-linen dark:bg-[#2A231D] hover:bg-[rgba(169,126,46,0.07)]"
-        : "bg-[rgba(169,126,46,0.08)] hover:bg-[rgba(169,126,46,0.13)]"
+        : "border-l-[3px] border-l-gold bg-[rgba(169,126,46,0.08)] hover:bg-[rgba(169,126,46,0.13)] dark:border-l-gold-dark dark:bg-[rgba(201,160,85,0.1)]"
     )}>
       <div className={cn(iconBox, "h-10 w-10")}>
         <Icon className="h-5 w-5" />
