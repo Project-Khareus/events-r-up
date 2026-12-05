@@ -1,4 +1,3 @@
-import React from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
 import { createPageUrl } from "../../../utils";
@@ -62,13 +61,7 @@ export const OCCASIONS = [
   },
 ];
 
-export default function HomeOccasionDoors({ vendorsByEvent = [] }) {
-  const byEvent = React.useMemo(() => {
-    const map = {};
-    vendorsByEvent.forEach((group) => { map[group.eventType] = group.vendors || []; });
-    return map;
-  }, [vendorsByEvent]);
-
+export default function HomeOccasionDoors({ counts = {} }) {
   return (
     <section className="px-5 py-12 md:px-10 md:py-20">
       <div className="mb-8 flex flex-wrap items-end justify-between gap-4 md:mb-10">
@@ -84,8 +77,8 @@ export default function HomeOccasionDoors({ vendorsByEvent = [] }) {
       </div>
 
       <div className="grid grid-cols-2 gap-3 md:gap-5 lg:grid-cols-4">
-        {OCCASIONS.map((occasion, index) => {
-          const groupVendors = byEvent[occasion.eventType] || [];
+        {OCCASIONS.map((occasion) => {
+          const count = counts[occasion.eventType] || 0;
           return (
             <Link
               key={occasion.eventType}
@@ -99,27 +92,17 @@ export default function HomeOccasionDoors({ vendorsByEvent = [] }) {
                 style={{ objectPosition: occasion.focus }}
                 className="absolute inset-0 h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.06]"
               />
-              <div className="absolute inset-0 bg-gradient-to-t from-[rgba(42,35,29,0.94)] via-[rgba(42,35,29,0.25)] to-transparent" />
-              <span className="absolute right-2 top-2.5 max-w-[75%] bg-[rgba(42,35,29,0.7)] px-1.5 py-0.5 text-right text-[9.5px] font-light leading-snug text-[rgba(248,241,235,0.9)] md:right-4 md:top-5 md:text-[10.5px]">
+              <div className="absolute inset-0 bg-gradient-to-t from-[rgba(42,35,29,0.92)] via-[rgba(42,35,29,0.2)] to-transparent" />
+              <span className="absolute right-2 top-2.5 max-w-[75%] bg-[rgba(42,35,29,0.6)] px-1.5 py-0.5 text-right text-[9.5px] font-light leading-snug text-[rgba(248,241,235,0.85)] md:right-3 md:top-3 md:text-[10px]">
                 Photo · {occasion.credit}
               </span>
-              <span className="absolute left-3 top-3 font-serif text-[15px] italic text-[rgba(248,241,235,0.85)] md:left-5 md:top-5 md:text-[18px]">
-                {String(index + 1).padStart(2, "0")}
-              </span>
-              <div className="absolute inset-x-0 bottom-0 p-3 md:p-5">
-                <p className="font-serif text-[26px] font-medium leading-none text-cream md:text-[40px]">{occasion.label}</p>
-                <p className="mt-2 flex items-center gap-2 text-[12px] font-light text-[rgba(248,241,235,0.85)] md:text-[13px]">
+              <div className="absolute inset-x-0 bottom-0 p-4 md:p-6">
+                <p className="font-serif text-[28px] font-medium leading-none text-cream md:text-[42px]">{occasion.label}</p>
+                <p className="mt-2.5 flex items-center gap-2 text-[12.5px] font-light text-[rgba(248,241,235,0.85)] md:text-[13.5px]">
                   <span className="inline-block h-px w-5 bg-gold-dark" />
-                  {groupVendors.length} approved vendors
+                  {count} approved {count === 1 ? "vendor" : "vendors"}
                 </p>
-                <div className="mt-3 hidden flex-wrap gap-1.5 md:flex">
-                  {occasion.categories.slice(0, 3).map((cat) => (
-                    <span key={cat.id} className="border border-[rgba(248,241,235,0.3)] px-2 py-0.5 text-[11px] font-light text-[rgba(248,241,235,0.9)]">
-                      {cat.name}
-                    </span>
-                  ))}
-                </div>
-                <span className="mt-4 hidden items-center gap-1.5 text-[12.5px] font-medium text-gold-dark transition-all group-hover:gap-2.5 md:inline-flex">
+                <span className="mt-4 hidden items-center gap-1.5 text-[13px] font-medium text-gold-dark transition-all group-hover:gap-2.5 md:inline-flex">
                   Browse {occasion.label.toLowerCase()} <ArrowRight className="h-3.5 w-3.5" />
                 </span>
               </div>
