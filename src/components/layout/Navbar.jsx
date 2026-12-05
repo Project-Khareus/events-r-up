@@ -4,7 +4,7 @@ import { base44 } from "@/api/base44Client";
 import { createPageUrl } from "../../utils";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  Menu, Home, MessageCircle, CalendarDays,
+  Menu, Home, MessageCircle, CalendarDays, CalendarPlus,
   Bell, User, LogOut, Settings, ShieldCheck, FileText, CheckSquare, Store, Heart,
   PartyPopper, Mic, Bird
   } from "lucide-react";
@@ -207,6 +207,10 @@ export default function Navbar() {
               <div className="h-8 w-24 bg-linen dark:bg-[#2A231D] animate-pulse" />
             ) : user ? (
               <>
+                <Link to={createPageUrl("CreateEvent")} className="flex items-center gap-1.5 px-2 text-[13px] text-ink transition-colors hover:text-gold-text dark:text-[#F1E8E0] dark:hover:text-gold-dark">
+                  <CalendarPlus className="h-4 w-4" />
+                  Host an event
+                </Link>
                 <div className="flex items-center gap-1">
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
@@ -299,6 +303,18 @@ export default function Navbar() {
                       </Link>
                     </DropdownMenuItem>
                     <DropdownMenuItem asChild>
+                      <Link to={createPageUrl("CreateEvent")}>
+                        <CalendarPlus className="mr-2 h-4 w-4" />
+                        <span>Create an Event</span>
+                      </Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem asChild>
+                      <Link to={`${createPageUrl("UserProfile")}?userId=${user.id}`}>
+                        <CalendarDays className="mr-2 h-4 w-4" />
+                        <span>My Events</span>
+                      </Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem asChild>
                       <Link to={createPageUrl("Bookings")}>
                         <CalendarDays className="mr-2 h-4 w-4" />
                         <span>My Bookings</span>
@@ -364,6 +380,10 @@ export default function Navbar() {
               </>
             ) : (
               <>
+                <Link to={createPageUrl("CreateEvent")} className="flex items-center gap-1.5 px-2 text-[13px] text-ink transition-colors hover:text-gold-text dark:text-[#F1E8E0] dark:hover:text-gold-dark">
+                  <CalendarPlus className="h-4 w-4" />
+                  Host an event
+                </Link>
                 <Link to={createPageUrl("Join")} className="text-[13px] text-ink dark:text-[#F1E8E0] hover:text-gold-text dark:hover:text-gold-dark transition-colors px-2">
                   Log in
                 </Link>
@@ -375,7 +395,10 @@ export default function Navbar() {
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end" className="w-48 rounded-none bg-linen dark:bg-[#2A231D] border-[rgba(59,50,43,0.14)] dark:border-[rgba(241,232,224,0.16)]">
                     <DropdownMenuItem asChild className="cursor-pointer">
-                        <Link to={createPageUrl("ManageListing")}>Manage Listing</Link>
+                        <Link to={createPageUrl("VendorSignup")}>List your business (free)</Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem asChild className="cursor-pointer">
+                        <Link to={createPageUrl("ManageListing")}>Manage my listing</Link>
                     </DropdownMenuItem>
                   </DropdownMenuContent>
                 </DropdownMenu>
@@ -445,6 +468,16 @@ export default function Navbar() {
                             <span className="text-[14.5px]">Manage Listing</span>
                           </Link>
 
+                          <Link to={createPageUrl("CreateEvent")} onClick={() => setMobileMenuOpen(false)} className={mobileLinkClass}>
+                            <CalendarPlus className="h-5 w-5" />
+                            <span className="text-[14.5px]">Create an Event</span>
+                          </Link>
+
+                          <Link to={`${createPageUrl("UserProfile")}?userId=${user.id}`} onClick={() => setMobileMenuOpen(false)} className={mobileLinkClass}>
+                            <CalendarDays className="h-5 w-5" />
+                            <span className="text-[14.5px]">My Events</span>
+                          </Link>
+
                           <Link to={createPageUrl("Bookings")} onClick={() => setMobileMenuOpen(false)} className={mobileLinkClass}>
                             <CalendarDays className="h-5 w-5" />
                             <span className="text-[14.5px]">My Bookings</span>
@@ -495,7 +528,12 @@ export default function Navbar() {
                         </Link>
                         <Link to={createPageUrl("VendorSignup")} onClick={() => setMobileMenuOpen(false)} className="block">
                           <button className="w-full px-4 py-3 min-h-[44px] rounded-none border border-[rgba(59,50,43,0.28)] dark:border-[rgba(241,232,224,0.16)] text-ink dark:text-[#F1E8E0] hover:bg-[rgba(169,126,46,0.1)] transition-colors text-[13px] font-medium">
-                            List your business
+                            List your business (free)
+                          </button>
+                        </Link>
+                        <Link to={createPageUrl("CreateEvent")} onClick={() => setMobileMenuOpen(false)} className="block">
+                          <button className="w-full px-4 py-3 min-h-[44px] rounded-none border border-[rgba(59,50,43,0.28)] dark:border-[rgba(241,232,224,0.16)] text-ink dark:text-[#F1E8E0] hover:bg-[rgba(169,126,46,0.1)] transition-colors text-[13px] font-medium">
+                            Host an event (free)
                           </button>
                         </Link>
                       </div>
