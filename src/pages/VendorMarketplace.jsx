@@ -275,7 +275,7 @@ export default function VendorMarketplace() {
     return (
       <PullToRefresh onRefresh={handleRefresh}>
         <div className="min-h-screen bg-cream dark:bg-[#211B16] pb-[82px] md:pb-0">
-          <HomeMasthead audience={audience} onAudienceChange={setAudience} vendorCount={vendors.length}>
+          <HomeMasthead audience={audience} onAudienceChange={setAudience} vendorCount={vendors.length} vendors={vendors}>
             <SearchBar
               value={searchInput}
               onChange={setSearchInput}
