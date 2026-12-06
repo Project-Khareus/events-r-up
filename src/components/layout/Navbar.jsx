@@ -1,5 +1,5 @@
 import React, { useState, useCallback } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import { createPageUrl } from "../../utils";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -88,8 +88,19 @@ const MOBILE_EVENT_LINKS = [
 
 const mobileLinkClass = "flex items-center gap-3 px-4 py-3 min-h-[44px] rounded-none text-ink dark:text-[#F1E8E0] hover:bg-[rgba(169,126,46,0.1)] transition-colors";
 
+// Top-bar links: small spaced capitals with a gold underline on hover and on the
+// page you are on.
+const NAV_LINK_BASE =
+  "relative block py-2 text-[12px] font-medium uppercase leading-5 tracking-[0.14em] transition-colors hover:text-gold-text dark:hover:text-gold-dark " +
+  "after:absolute after:inset-x-0 after:-bottom-0.5 after:h-[2px] after:origin-left after:bg-gold after:transition-transform hover:after:scale-x-100 dark:after:bg-gold-dark";
+const navLinkClass = (active) =>
+  `${NAV_LINK_BASE} ${active ? "text-gold-text dark:text-gold-dark after:scale-x-100" : "text-ink dark:text-[#F1E8E0] after:scale-x-0"}`;
+
 export default function Navbar() {
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const currentPath = pathname.toLowerCase().replace(/\/+$/, "");
+  const isCurrent = (page) => currentPath === createPageUrl(page);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   const { data: user, isLoading } = useQuery({
@@ -160,8 +171,8 @@ export default function Navbar() {
 
           {/* Wordmark */}
           <Link to={createPageUrl("VendorMarketplace")} className="flex items-center">
-            <span className="font-serif font-medium text-[20px] text-ink dark:text-[#F1E8E0]">
-              Khareus
+            <span className="font-serif text-[28px] font-medium leading-none tracking-[0.01em] text-ink dark:text-[#F1E8E0]">
+              Khareus<span className="text-gold dark:text-gold-dark">.</span>
             </span>
           </Link>
 
@@ -172,7 +183,8 @@ export default function Navbar() {
                 <div key={menu.title} className="relative group">
                   <Link
                     to={createPageUrl(menu.title)}
-                    className="text-[13.5px] text-ink dark:text-[#F1E8E0] hover:text-gold-text dark:hover:text-gold-dark transition-colors py-2 flex items-center gap-1"
+                    aria-current={isCurrent(menu.title) ? "page" : undefined}
+                    className={navLinkClass(isCurrent(menu.title))}
                   >
                     {menu.title}
                   </Link>
@@ -193,10 +205,10 @@ export default function Navbar() {
               ))}
             </div>
 
-            <Link to={createPageUrl("PublicEvents")} className="text-[13.5px] text-ink dark:text-[#F1E8E0] hover:text-gold-text dark:hover:text-gold-dark transition-colors">
+            <Link to={createPageUrl("PublicEvents")} aria-current={isCurrent("PublicEvents") ? "page" : undefined} className={navLinkClass(isCurrent("PublicEvents"))}>
               Public Events
             </Link>
-            <Link to={createPageUrl("Blog")} className="text-[13.5px] text-ink dark:text-[#F1E8E0] hover:text-gold-text dark:hover:text-gold-dark transition-colors">
+            <Link to={createPageUrl("Blog")} aria-current={isCurrent("Blog") ? "page" : undefined} className={navLinkClass(isCurrent("Blog"))}>
               Blog
             </Link>
           </div>
