@@ -225,15 +225,20 @@ button:focus-visible {
    signature divider, and a soft gold glow for dark hero surfaces. */
 .kente-band {
   height: 8px;
-  background-image: repeating-linear-gradient(
+  /* Tile one 72px repeat and centre it, so the pattern is trimmed evenly on
+     both edges instead of being chopped mid-segment at the right. */
+  background-image: linear-gradient(
     90deg,
     #C9A055 0 22px,
     #1F6B45 22px 30px,
     #C9A055 30px 52px,
-    #2A231D 52px 58px,
+    #5A4A3B 52px 58px,
     #B5432F 58px 66px,
-    #2A231D 66px 72px
+    #5A4A3B 66px 72px
   );
+  background-size: 72px 100%;
+  background-repeat: repeat-x;
+  background-position: center;
 }
 .kente-band-thin { height: 4px; }
 .hero-glow {
