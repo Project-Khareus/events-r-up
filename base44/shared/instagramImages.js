@@ -115,6 +115,50 @@ export async function findInstagramCrops(urls) {
 export const MAX_SOCIAL_BYTES = 4 * 1024 * 1024;
 export const SHRUNK_MAX_SIDE = 2048;
 
+// Camera photos of 25+ megapixels take well over 100 MB each once opened, which
+// is more than the publishing function is allowed. For pictures above this
+// size the media service's ready-made smaller copy is used instead, so the
+// full-size file is never opened.
+export const MAX_DECODE_PIXELS = 12_000_000;
+
+// The media service's resized copy of a Base44-hosted picture, no larger than
+// SHRUNK_MAX_SIDE on its longest side. Null for pictures stored elsewhere.
+export function shrunkMediaUrl(value) {
+  try {
+    const url = new URL(value);
+    let appId = null;
+    let file = null;
+    if (url.hostname === 'base44.app') {
+      const match = url.pathname.match(/^\/api\/apps\/([^/]+)\/files\/mp\/public\/([^/]+)\/([^/]+)$/);
+      if (match) { appId = match[2]; file = match[3]; }
+    } else if (url.hostname === MEDIA_HOST) {
+      const match = url.pathname.match(/^\/images\/public\/([^/]+)\/([^/]+)$/);
+      if (match) { appId = match[1]; file = match[2]; }
+    }
+    if (!appId || !file || !/\.(jpe?g|png|webp)$/i.test(file)) return null;
+    const side = SHRUNK_MAX_SIDE;
+    return `https://${MEDIA_HOST}/images/public/${appId}/${file}/v1/fit/w_${side},h_${side},q_85/${file}`;
+  } catch { return null; }
+}
+
+// Downloads a picture straight from the media service, refusing redirects.
+async function fetchMediaBytes(url, timeout = 30000) {
+  const parsed = new URL(url);
+  if (parsed.protocol !== 'https:' || parsed.hostname !== MEDIA_HOST) throw new Error('Not a media service picture');
+  const response = await fetch(parsed, { redirect: 'manual', signal: AbortSignal.timeout(timeout) });
+  if (response.status >= 300 && response.status < 400) {
+    await response.body?.cancel();
+    throw new Error('Picture redirected unexpectedly');
+  }
+  if (!response.ok) throw new Error(`Could not download picture (${response.status})`);
+  return new Uint8Array(await response.arrayBuffer());
+}
+
+async function uploadBytes(base44, bytes, name) {
+  const { file_url } = await base44.asServiceRole.integrations.Core.UploadFile({ file: new File([bytes], name, { type: 'image/jpeg' }) });
+  return file_url;
+}
+
 async function uploadJpeg(base44, image, name) {
   const jpeg = await image.encodeJPEG({ quality: 85 });
   const { file_url } = await base44.asServiceRole.integrations.Core.UploadFile({ file: new File([jpeg], name, { type: 'image/jpeg' }) });
@@ -122,7 +166,8 @@ async function uploadJpeg(base44, image, name) {
 }
 
 // Returns the picture URLs to post on each network. Pictures that are fine are
-// kept as they are; oversized ones are shrunk, and for Instagram, pictures
+// kept as they are; oversized ones are shrunk (very large ones via the media
+// service, see MAX_DECODE_PIXELS), and for Instagram, pictures
 // outside 4:5 to 1.91:1 are centre-cropped. Each picture is decoded at most
 // once and processed one at a time to keep memory low. A picture that cannot
 // be prepared is left out of the networks that would reject it.
@@ -134,6 +179,34 @@ export async function prepareSocialImages(base44, urls, { facebook = false, inst
   };
   for (const url of urls) {
     if (!isTrustedImageUrl(url)) continue;
+
+    // Very large pictures: use the media service's smaller copy, never the original.
+    let size = null;
+    try { size = readImageSize(await fetchBytes(url, 'bytes=0-131071')); } catch { /* checked again below */ }
+    const smallUrl = size && size.width * size.height > MAX_DECODE_PIXELS ? shrunkMediaUrl(url) : null;
+    if (smallUrl) {
+      try {
+        const smallBytes = await fetchMediaBytes(smallUrl);
+        const smallSize = readImageSize(smallBytes);
+        if (!smallSize || Math.max(smallSize.width, smallSize.height) > SHRUNK_MAX_SIDE) throw new Error('Smaller copy was not smaller');
+        const shrunkUrl = await uploadBytes(base44, smallBytes, 'social.jpg');
+        let igUrl = shrunkUrl;
+        if (instagram && !fitsInstagram(smallSize)) {
+          const image = await Image.decode(smallBytes);
+          const box = instagramCropBox(image.width, image.height);
+          if (box) {
+            image.crop(box.x, box.y, box.width, box.height);
+            igUrl = await uploadJpeg(base44, image, 'instagram.jpg');
+          }
+        }
+        add(shrunkUrl, igUrl);
+      } catch (error) {
+        // Opening the full-size original would run out of memory, so leave this picture out
+        console.error('Large picture could not be prepared, leaving it out:', url, error?.message);
+      }
+      continue;
+    }
+
     let bytes;
     try {
       bytes = await fetchBytes(url, null, 30000);
