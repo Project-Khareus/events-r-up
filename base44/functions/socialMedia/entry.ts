@@ -12,7 +12,10 @@ async function readResponse(response, fallback) {
     // Meta's error_user_msg is the readable explanation; message is often just "Invalid parameter"
     const error = data.error || {};
     console.error('Meta API error:', JSON.stringify(error));
-    throw new Error(error.error_user_msg || error.message || fallback);
+    // Add Meta's codes so a vague message such as "User exception" can still be looked up.
+    const codes = [error.code && `code ${error.code}`, error.error_subcode && `subcode ${error.error_subcode}`].filter(Boolean).join(', ');
+    const message = error.error_user_msg || error.error_user_title || error.message || fallback;
+    throw new Error(codes ? `${message} (Meta ${codes})` : message);
   }
   return data;
 }
