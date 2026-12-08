@@ -149,14 +149,14 @@ export default function VendorDetail() {
     if (vendor) window.scrollTo({ top: 0, behavior: 'instant' });
   }, [vendor?.id]);
 
-  // Track profile view after vendor loads (non-critical, delayed)
+  // Track signed-in profile views after vendor loads (non-critical, delayed)
   React.useEffect(() => {
-    if (!vendor?.id || vendor.status !== 'approved') return;
+    if (!currentUser?.id || !vendor?.id || vendor.status !== 'approved') return;
     const timer = setTimeout(() => {
       base44.functions.invoke('trackProfileView', { vendorId: vendor.id }).catch(() => {});
     }, 2000);
     return () => clearTimeout(timer);
-  }, [vendor?.id, vendor?.status]);
+  }, [currentUser?.id, vendor?.id, vendor?.status]);
 
   if (isLoading) {
     return (
