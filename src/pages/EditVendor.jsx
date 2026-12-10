@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useMemo } from "react";
 import { base44 } from "@/api/base44Client";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { Store, Loader2, ArrowLeft, ExternalLink } from "lucide-react";
 import VendorForm from "../components/vendor/VendorForm";
 import { getVendorUrl } from "../utils/vendorUrl";
+import { EDITABLE_FIELDS } from "@/lib/vendorPendingChanges";
 
 export default function EditVendor() {
   const navigate = useNavigate();
@@ -19,6 +20,21 @@ export default function EditVendor() {
   const [user, setUser] = useState(null);
   const [vendor, setVendor] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
+
+  // Changes waiting for review are what the vendor last saved: edit from those, not from
+  // the live listing, or newly added photos look lost and saving again would drop them.
+  const formInitialData = useMemo(() => {
+    if (!vendor) return vendor;
+    const pending = vendor.has_pending_changes && vendor.pending_changes && typeof vendor.pending_changes === "object"
+      ? vendor.pending_changes
+      : null;
+    if (!pending) return vendor;
+    const merged = { ...vendor };
+    EDITABLE_FIELDS.forEach((key) => {
+      if (pending[key] !== undefined && pending[key] !== null) merged[key] = pending[key];
+    });
+    return merged;
+  }, [vendor]);
 
   useEffect(() => {
     const checkAuth = async () => {
@@ -247,13 +263,13 @@ export default function EditVendor() {
           )}
           {vendor.has_pending_changes && (
               <div className="mt-4 p-3 bg-orange-50 text-orange-800 rounded-lg inline-block text-sm font-medium">
-                  You have pending changes awaiting admin approval. Your current listing remains active.
+                  You have changes awaiting admin approval, shown below. Your current listing stays live until they're approved.
               </div>
           )}
         </div>
 
         <VendorForm 
-          initialData={vendor}
+          initialData={formInitialData}
           onSubmit={handleSubmit}
           isSubmitting={updateVendorMutation.isPending}
           submitLabel="Save Changes"

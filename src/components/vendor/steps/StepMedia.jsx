@@ -14,6 +14,7 @@ import { Upload, Loader2, X, Plus, Facebook, Check, ArrowRight, ArrowLeft } from
 import { CURRENCY_OPTIONS } from "@/components/utils/currency";
 import MultiLocationInput from "@/components/vendor/MultiLocationInput";
 import { getVendorLocations, locationFields } from "@/components/utils/vendorLocations";
+import { uploadImage, uploadImages } from "@/lib/uploadImages";
 
 const COMMON_SERVICES = [
   "Photography", "Videography", "Catering", "DJ Services", "Live Band",
@@ -26,31 +27,49 @@ const COMMON_SERVICES = [
 export default function StepMedia({ formData, setFormData, onNext, onBack }) {
   const [imageUploading, setImageUploading] = useState(false);
   const [galleryUploading, setGalleryUploading] = useState(false);
+  const [galleryProgress, setGalleryProgress] = useState(null);
   const [videoUploading, setVideoUploading] = useState(false);
   const [serviceInput, setServiceInput] = useState("");
 
   const handleMainImageUpload = async (e) => {
     const file = e.target.files?.[0];
+    // Clear the picker so choosing the same photo again after a failure still works.
+    e.target.value = "";
     if (!file) return;
     setImageUploading(true);
     try {
-      const { file_url } = await base44.integrations.Core.UploadFile({ file });
-      setFormData((prev) => ({ ...prev, image_url: file_url }));
+      const url = await uploadImage(file);
+      setFormData((prev) => ({ ...prev, image_url: url }));
       toast.success("Image uploaded!");
-    } catch { toast.error("Failed to upload image"); }
-    finally { setImageUploading(false); }
+    } catch (error) {
+      console.error("Main image upload failed:", error);
+      toast.error("That photo didn't upload. Check your connection and try again, or pick a different photo.");
+    } finally { setImageUploading(false); }
   };
 
   const handleGalleryUpload = async (e) => {
     const files = Array.from(e.target.files || []);
+    e.target.value = "";
     if (files.length === 0) return;
     setGalleryUploading(true);
+    setGalleryProgress({ done: 0, total: files.length });
     try {
-      const results = await Promise.all(files.map((f) => base44.integrations.Core.UploadFile({ file: f })));
-      setFormData((prev) => ({ ...prev, gallery_images: [...(prev.gallery_images || []), ...results.map((r) => r.file_url)] }));
-      toast.success(`${files.length} image(s) uploaded!`);
-    } catch { toast.error("Failed to upload some images"); }
-    finally { setGalleryUploading(false); }
+      // Each photo is added as soon as it finishes, so one failure doesn't lose the rest.
+      const { urls, failed } = await uploadImages(files, {
+        onUploaded: (url) => setFormData((prev) => ({ ...prev, gallery_images: [...(prev.gallery_images || []), url] })),
+        onProgress: (done, total) => setGalleryProgress({ done, total }),
+      });
+      if (failed.length === 0) {
+        toast.success(`${urls.length} photo${urls.length === 1 ? "" : "s"} uploaded!`);
+      } else if (urls.length > 0) {
+        toast.warning(`${urls.length} uploaded, ${failed.length} didn't (${failed.slice(0, 3).join(", ")}${failed.length > 3 ? "…" : ""}). Try those again.`);
+      } else {
+        toast.error("None of the photos uploaded. Check your connection and try again.");
+      }
+    } finally {
+      setGalleryUploading(false);
+      setGalleryProgress(null);
+    }
   };
 
   const handleFacebookImport = async () => {
@@ -86,6 +105,7 @@ export default function StepMedia({ formData, setFormData, onNext, onBack }) {
 
   const handleVideoUpload = async (e) => {
     const files = Array.from(e.target.files || []);
+    e.target.value = "";
     if (files.length === 0) return;
     setVideoUploading(true);
     try {
@@ -146,9 +166,19 @@ export default function StepMedia({ formData, setFormData, onNext, onBack }) {
                 ))}
                 <label className="aspect-square border border-dashed border-[rgba(59,50,43,0.28)] dark:border-[rgba(241,232,224,0.16)] flex items-center justify-center cursor-pointer hover:border-[#A97E2E]">
                   <input type="file" accept="image/*" multiple onChange={handleGalleryUpload} className="hidden" disabled={galleryUploading} />
-                  {galleryUploading ? <Loader2 className="h-5 w-5 text-gold-text dark:text-gold-dark animate-spin" /> : <Plus className="h-5 w-5 text-gold-text dark:text-gold-dark" />}
+                  {galleryUploading ? (
+                    <span className="flex flex-col items-center gap-1">
+                      <Loader2 className="h-5 w-5 text-gold-text dark:text-gold-dark animate-spin" />
+                      {galleryProgress && galleryProgress.total > 1 && (
+                        <span className="text-[11px] text-gold-text dark:text-gold-dark">{galleryProgress.done} of {galleryProgress.total}</span>
+                      )}
+                    </span>
+                  ) : <Plus className="h-5 w-5 text-gold-text dark:text-gold-dark" />}
                 </label>
               </div>
+              {galleryUploading && (
+                <p className="text-[11.5px] text-[rgba(59,50,43,0.6)] dark:text-[rgba(241,232,224,0.6)] mb-2">Uploading photos. Please wait for them to finish before saving.</p>
+              )}
               <div className="flex flex-col gap-3 mt-4">
                 <div className="relative"><div className="absolute inset-0 flex items-center"><span className="w-full border-t border-[rgba(59,50,43,0.14)] dark:border-[rgba(241,232,224,0.16)]" /></div><div className="relative flex justify-center"><span className="bg-cream dark:bg-[#211B16] px-2 text-[12px] font-medium text-[rgba(59,50,43,0.45)] dark:text-[rgba(241,232,224,0.5)]">Or import from</span></div></div>
                 <button type="button" onClick={handleFacebookImport} className={`${BTN_GHOST} w-full`} disabled={galleryUploading}>
@@ -260,6 +290,10 @@ export default function StepMedia({ formData, setFormData, onNext, onBack }) {
       <div className="flex justify-between mt-8">
         <button type="button" onClick={onBack} className={BTN_GHOST}><ArrowLeft className="h-4 w-4" /> Back</button>
         <button type="button" onClick={() => {
+          if (imageUploading || galleryUploading || videoUploading) {
+            toast.info("Please wait for your uploads to finish.");
+            return;
+          }
           if (!formData.image_url) {
             toast.error("Please upload a main business image before continuing.");
             return;
