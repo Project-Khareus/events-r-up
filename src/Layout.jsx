@@ -5,25 +5,15 @@ import DeviceCheck from "./components/auth/DeviceCheck";
 import { Toaster } from "@/components/ui/sonner";
 import { useLocation } from "react-router-dom";
 import PageErrorBoundary from "./components/shared/PageErrorBoundary";
+import { watchTheme } from "@/lib/theme";
 
 const Footer = lazy(() => import("./components/layout/Footer"));
 const CookieConsent = lazy(() => import("./components/layout/CookieConsent"));
 const SupportChatBot = lazy(() => import("./components/support/SupportChatBot"));
 
+// Light, dark or the device setting, as chosen on the Account page.
 function useDarkModeClass() {
-  React.useEffect(() => {
-    const mq = window.matchMedia('(prefers-color-scheme: dark)');
-    const apply = (e) => {
-      if (e.matches) {
-        document.documentElement.classList.add('dark');
-      } else {
-        document.documentElement.classList.remove('dark');
-      }
-    };
-    apply(mq);
-    mq.addEventListener('change', apply);
-    return () => mq.removeEventListener('change', apply);
-  }, []);
+  React.useEffect(() => watchTheme(), []);
 }
 
 export default function Layout({ children }) {
