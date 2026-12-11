@@ -6,7 +6,7 @@ import { base44 } from "@/api/base44Client";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
 import { createPageUrl } from "../../utils";
 
-// Home · My Picks · ( + ) · Notifications · Profile
+// Home · My Picks · ( + ) · Notifications · Account
 // The centre button opens "Host an event / List your business". Search lives in the
 // homepage hero, so it no longer has a tab (it used to point at the homepage too,
 // which lit up two tabs at once).
@@ -16,7 +16,9 @@ const LEFT = [
 ];
 const RIGHT = [
   { name: "Notifications", icon: Bell, page: "Notifications", badge: true },
-  { name: "Profile", icon: User, page: "MyProfile" },
+  // "Account" rather than "Profile": vendors looked here for their listing, and the page
+  // now holds both their business and their own planning.
+  { name: "Account", icon: User, page: "MyProfile" },
 ];
 
 function NavTab({ item, active, unread }) {

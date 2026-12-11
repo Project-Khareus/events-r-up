@@ -5,7 +5,7 @@ import PullToRefresh from "../components/shared/PullToRefresh";
 import { Calendar, Filter, List, CalendarDays } from "lucide-react";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { createPageUrl } from "../utils";
 import BookingCard from "../components/bookings/BookingCard";
 import CalendarView from "../components/bookings/CalendarView";
@@ -16,6 +16,10 @@ export default function Bookings() {
   const [currentUser, setCurrentUser] = useState(null);
   const [statusFilter, setStatusFilter] = useState("all");
   const [viewMode, setViewMode] = useState("list");
+  // Vendors also book other vendors, so they can switch between requests made to their
+  // business and bookings they made themselves. ?view=mine opens their own bookings.
+  const { search } = useLocation();
+  const [side, setSide] = useState(() => (new URLSearchParams(search).get("view") === "mine" ? "mine" : "business"));
 
   useEffect(() => {
     base44.auth.me().then(setCurrentUser).catch(() => {});
@@ -39,8 +43,9 @@ export default function Bookings() {
   });
 
   const myVendor = currentUser?.id ? vendors.find(v => v.user_id === currentUser.id || v.created_by_id === currentUser.id) : undefined;
-  const isVendor = !!myVendor;
-  console.log('Current user:', currentUser, 'Is vendor:', isVendor, 'My vendor:', myVendor);
+  const hasListing = !!myVendor;
+  // true while showing requests made to the user's business
+  const isVendor = hasListing && side === "business";
 
   // Filter bookings based on user role
   const roleFilteredBookings = isVendor 
@@ -100,6 +105,26 @@ export default function Bookings() {
             </div>
           )}
         </div>
+
+        {hasListing && (
+          <div role="tablist" aria-label="Which bookings" className="mb-8 inline-flex border border-[rgba(59,50,43,0.18)] dark:border-[rgba(241,232,224,0.16)]">
+            {[
+              { id: "business", label: "Requests to my business" },
+              { id: "mine", label: "Bookings I made" },
+            ].map((tab) => (
+              <button
+                key={tab.id}
+                type="button"
+                role="tab"
+                aria-selected={side === tab.id}
+                onClick={() => { setSide(tab.id); setStatusFilter("all"); }}
+                className={`min-h-[44px] px-4 text-[13px] transition-colors ${side === tab.id ? "bg-ink text-cream dark:bg-[#F1E8E0] dark:text-[#211B16]" : "text-ink dark:text-[#F1E8E0] hover:bg-[rgba(169,126,46,0.08)]"}`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+        )}
 
         {viewMode === "calendar" && isVendor ? (
           <CalendarView bookings={filteredBookings} isVendor={isVendor} />

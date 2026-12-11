@@ -148,7 +148,7 @@ export default function QuoteRequestDialog({ vendor, trigger }) {
             <DialogDescription className="mt-2 text-[rgba(59,50,43,0.7)] dark:text-[rgba(241,232,224,0.65)]">
               {sentCount === 1 ? `${vendor.business_name} will reply with a price.` : `${sentCount} vendors will reply with their prices.`} We'll email you when a quote arrives, and you can compare them in My Bookings.
             </DialogDescription>
-            <Link to={createPageUrl("Bookings")} onClick={() => reset(false)} className="mt-6 inline-flex items-center h-11 px-6 bg-gold hover:bg-gold-text text-cream text-xs transition-colors">
+            <Link to={`${createPageUrl("Bookings")}?view=mine`} onClick={() => reset(false)} className="mt-6 inline-flex items-center h-11 px-6 bg-gold hover:bg-gold-text text-cream text-xs transition-colors">
               View my requests
             </Link>
           </div>
