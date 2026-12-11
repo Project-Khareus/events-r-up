@@ -78,6 +78,16 @@ export default function VendorSignup() {
 
       const allVendors = await base44.entities.Vendor.filter({ user_id: user.id });
 
+      // Status and plan fields are admin-only once a listing exists, so they are never sent
+      // when re-saving an existing listing. And a listing that is already live can't be
+      // overwritten from here: that would skip the review its owner's edits go through.
+      const { subscription_type: _plan, status: _status, ...contentOnly } = vendorData;
+      const refuseIfLive = (vendor) => {
+        if (vendor?.status === 'approved') {
+          throw new Error("You already have a live listing with this name. To change it, open Account and choose Edit listing.");
+        }
+      };
+
       // Not live in this country yet: save the listing as a waitlist entry.
       // No payment, no Ghana Card, stays pending until we launch there.
       if (!isLiveCountry(vendorData.country)) {
@@ -85,10 +95,11 @@ export default function VendorSignup() {
         const existing = allVendors.find(
           (vendor) => normalizeVendorName(vendor.business_name) === normalizeVendorName(vendorData.business_name)
         );
+        refuseIfLive(existing);
         let saved;
         try {
           saved = existing
-            ? await base44.entities.Vendor.update(existing.id, waitlistData)
+            ? await base44.entities.Vendor.update(existing.id, contentOnly)
             : await base44.entities.Vendor.create({ ...waitlistData, user_id: user.id });
         } catch (err) {
           console.error('Waitlist vendor save failed:', err);
@@ -101,7 +112,8 @@ export default function VendorSignup() {
       );
 
       if (existingVendor) {
-        const reusedVendor = await base44.entities.Vendor.update(existingVendor.id, vendorData);
+        refuseIfLive(existingVendor);
+        const reusedVendor = await base44.entities.Vendor.update(existingVendor.id, contentOnly);
         await linkGhanaCard(reusedVendor.id);
         return { reused: true, vendorId: reusedVendor.id };
       }
