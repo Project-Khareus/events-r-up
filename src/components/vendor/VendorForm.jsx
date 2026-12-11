@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { base44 } from "@/api/base44Client";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -16,9 +16,10 @@ import StepVerification from "./steps/StepVerification";
 import { getVendorLocations } from "@/components/utils/vendorLocations";
 import ComingSoonCountryDialog from "@/components/shared/ComingSoonCountryDialog";
 import { isLiveCountry, getCountryName, countryFlag } from "@/lib/countries";
-
-const DRAFT_STORAGE_KEY = 'vendor_form_draft';
-const DRAFT_STEP_KEY = 'vendor_form_step';
+import {
+  readLocalDraft, writeLocalDraft, clearLocalDraft, hasContent,
+  readAccountDraft, saveAccountDraft, clearAccountDraft,
+} from "@/lib/vendorDraft";
 
 const DEFAULT_FORM_DATA = {
   business_name: "",
@@ -59,33 +60,24 @@ const NAME_CHANGE_REASONS = [
   "Other",
 ];
 
-export default function VendorForm({ initialData, onSubmit, isSubmitting, submitLabel = "Submit Listing", submitIcon = null }) {
+// draftUserId: on vendor sign-up, the signed-in user's id. Unfinished sign-ups are then also
+// saved to their account, so they can carry on from another device.
+export default function VendorForm({ initialData, onSubmit, isSubmitting, submitLabel = "Submit Listing", submitIcon = null, draftUserId = null }) {
   const isEditMode = !!initialData?.id;
 
-  // Load draft from localStorage for new listings
-  const [formData, setFormData] = useState(() => {
-    if (!isEditMode) {
-      try {
-        const saved = localStorage.getItem(DRAFT_STORAGE_KEY);
-        if (saved) {
-          // Drop legacy Ghana Card fields and the status (re-read from Didit)
-          const { ghana_card_number: _n, ghana_card_image_url: _f, ghana_card_back_image_url: _b, ghana_card_selfie_url: _s, ghana_card_status: _st, ...draft } = JSON.parse(saved);
-          return { ...DEFAULT_FORM_DATA, ...draft };
-        }
-      } catch {}
-    }
-    return DEFAULT_FORM_DATA;
-  });
+  // New listings start from the draft saved on this device, if any
+  const [localDraft] = useState(() => (isEditMode ? null : readLocalDraft()));
+  const [formData, setFormData] = useState(() => (localDraft ? { ...DEFAULT_FORM_DATA, ...localDraft.data } : DEFAULT_FORM_DATA));
+  const [step, setStep] = useState(() => localDraft?.step || 0);
 
-  const [step, setStep] = useState(() => {
-    if (!isEditMode) {
-      try {
-        const savedStep = localStorage.getItem(DRAFT_STEP_KEY);
-        if (savedStep) return parseInt(savedStep, 10) || 0;
-      } catch {}
-    }
-    return 0;
-  });
+  // Account draft: checked once before anything is saved, so a newer draft from another
+  // device isn't overwritten by this device's older one.
+  const syncToAccount = !isEditMode && !!draftUserId;
+  const [accountChecked, setAccountChecked] = useState(!syncToAccount);
+  const accountDraftId = useRef(null);
+  const lastSaved = useRef(localDraft ? JSON.stringify([localDraft.data, localDraft.step]) : null);
+  const accountTimer = useRef(null);
+  const submitted = useRef(false);
 
   const [nameChangeDialogOpen, setNameChangeDialogOpen] = useState(false);
   const [nameChangeReasons, setNameChangeReasons] = useState([]);
@@ -95,17 +87,45 @@ export default function VendorForm({ initialData, onSubmit, isSubmitting, submit
   const [comingSoonOpen, setComingSoonOpen] = useState(false);
   const navigate = useNavigate();
 
-  // Save draft to localStorage whenever formData or step changes (new listings only)
   useEffect(() => {
-    if (isEditMode) return;
-    try {
-      // The Didit session id is kept so a reload doesn't lose a finished verification;
-      // its status is re-read from Didit on submit, so it isn't stored here.
-      const { ghana_card_status: _status, ...draft } = formData;
-      localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(draft));
-      localStorage.setItem(DRAFT_STEP_KEY, String(step));
-    } catch {}
-  }, [formData, step, isEditMode]);
+    if (!syncToAccount) return;
+    let cancelled = false;
+    readAccountDraft(draftUserId).then((remote) => {
+      if (cancelled) return;
+      if (remote) {
+        accountDraftId.current = remote.id;
+        const remoteIsNewer = !localDraft?.savedAt || (remote.savedAt && remote.savedAt > localDraft.savedAt);
+        if (remoteIsNewer && hasContent(remote.data, remote.step)) {
+          setFormData((prev) => ({ ...DEFAULT_FORM_DATA, ...remote.data, contact_email: remote.data.contact_email || prev.contact_email }));
+          setStep(Math.min(Math.max(remote.step || 0, 0), 3));
+          toast.success("We've restored the listing you started earlier.");
+        }
+      }
+      setAccountChecked(true);
+    });
+    return () => { cancelled = true; };
+  }, [syncToAccount, draftUserId]);
+
+  // Save the draft whenever the form or step changes (new listings only). The Didit session
+  // id is kept so a reload doesn't lose a finished verification; its status isn't stored.
+  useEffect(() => {
+    if (isEditMode || !accountChecked || submitted.current) return;
+    const snapshot = JSON.stringify([formData, step]);
+    if (snapshot === lastSaved.current) return;
+    lastSaved.current = snapshot;
+    const savedAt = new Date().toISOString();
+    writeLocalDraft(formData, step, savedAt);
+
+    if (syncToAccount && hasContent(formData, step)) {
+      clearTimeout(accountTimer.current);
+      accountTimer.current = setTimeout(async () => {
+        if (submitted.current) return;
+        accountDraftId.current = await saveAccountDraft(draftUserId, accountDraftId.current, formData, step, savedAt);
+      }, 1500);
+    }
+  }, [formData, step, isEditMode, accountChecked, syncToAccount, draftUserId]);
+
+  useEffect(() => () => clearTimeout(accountTimer.current), []);
 
   // Load verification data for edit mode
   useEffect(() => {
@@ -179,14 +199,21 @@ export default function VendorForm({ initialData, onSubmit, isSubmitting, submit
 
   const confirmSubmit = async () => {
     setReviewDialogOpen(false);
-    // Clear draft on successful submit
-    if (!isEditMode) {
-      try {
-        localStorage.removeItem(DRAFT_STORAGE_KEY);
-        localStorage.removeItem(DRAFT_STEP_KEY);
-      } catch {}
+    let result;
+    try {
+      result = await onSubmit(formData);
+    } catch {
+      // The page has already shown the error. The draft is kept so nothing has to be retyped.
+      return;
     }
-    const result = await onSubmit(formData);
+    // Clear the draft only once the listing exists. A paid plan returns a checkout link
+    // instead: the draft stays until payment succeeds (VendorSignup clears it then).
+    if (!isEditMode && !result?.url) {
+      submitted.current = true;
+      clearTimeout(accountTimer.current);
+      clearLocalDraft();
+      if (syncToAccount) clearAccountDraft(draftUserId);
+    }
     if (result?.waitlist) {
       setComingSoonOpen(true);
       return;

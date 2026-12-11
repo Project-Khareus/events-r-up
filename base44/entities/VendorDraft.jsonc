@@ -1,0 +1,82 @@
+{
+  "name": "VendorDraft",
+  "type": "object",
+  "properties": {
+    "user_id": {
+      "type": "string",
+      "description": "User filling in the listing"
+    },
+    "business_name": {
+      "type": "string",
+      "description": "Business name so far, for the admin list of unfinished sign-ups"
+    },
+    "contact_email": {
+      "type": "string",
+      "description": "Email so far, so admins can follow up on unfinished sign-ups"
+    },
+    "data": {
+      "type": "object",
+      "description": "The sign-up form as last saved"
+    },
+    "step": {
+      "type": "number",
+      "description": "Sign-up step the user was on (0-3)"
+    },
+    "saved_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "When the form was last changed"
+    }
+  },
+  "required": [
+    "user_id"
+  ],
+  "rls": {
+    "create": {
+      "$and": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "data.user_id": "{{user.id}}"
+        }
+      ]
+    },
+    "read": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "$or": [
+        {
+          "created_by_id": "{{user.id}}"
+        },
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      ]
+    }
+  }
+}

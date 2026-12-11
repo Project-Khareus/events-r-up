@@ -10,6 +10,7 @@ import { Store, Loader2, CheckCircle, Send } from "lucide-react";
 import VendorForm from "../components/vendor/VendorForm";
 import { normalizeVendorName } from "@/utils/vendorUrl";
 import { isLiveCountry } from "@/lib/countries";
+import { clearLocalDraft, clearAccountDraft } from "@/lib/vendorDraft";
 
 export default function VendorSignup() {
   const navigate = useNavigate();
@@ -32,6 +33,9 @@ export default function VendorSignup() {
 
         // Check for payment success
         if (searchParams.get('success') === 'true') {
+          // Paid listing created: the sign-up draft is no longer needed
+          clearLocalDraft();
+          clearAccountDraft(currentUser.id);
           setPaymentSuccess(true);
           setIsSubmitted(true);
         }
@@ -279,6 +283,7 @@ export default function VendorSignup() {
             contact_email: user?.email
           }}
           onSubmit={handleSubmit}
+          draftUserId={user?.id}
           isSubmitting={createCheckoutMutation.isPending}
           submitLabel="Submit"
           submitIcon={<Send className="h-5 w-5" />} />
