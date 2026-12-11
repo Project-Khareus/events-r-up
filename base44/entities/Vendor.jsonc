@@ -183,7 +183,14 @@
     "rating": {
       "type": "number",
       "minimum": 0,
-      "maximum": 5
+      "maximum": 5,
+      "rls": {
+        "update": {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      }
     },
     "status": {
       "type": "string",
@@ -200,7 +207,14 @@
         "gray"
       ],
       "default": "pending",
-      "description": "Listing approval status"
+      "description": "Listing approval status. Only admins change it; new listings start as pending (see the create rule).",
+      "rls": {
+        "update": {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      }
     },
     "suspension_reason": {
       "type": "string",
@@ -232,6 +246,16 @@
               }
             }
           ]
+        },
+        "create": {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        "update": {
+          "user_condition": {
+            "role": "admin"
+          }
         }
       }
     },
@@ -274,7 +298,14 @@
     },
     "is_trial": {
       "type": "boolean",
-      "default": false
+      "default": false,
+      "rls": {
+        "update": {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      }
     },
     "subscription_type": {
       "type": "string",
@@ -289,15 +320,36 @@
         "blue",
         "purple",
         "green"
-      ]
+      ],
+      "rls": {
+        "update": {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      }
     },
     "subscription_start_date": {
       "type": "string",
-      "format": "date"
+      "format": "date",
+      "rls": {
+        "update": {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      }
     },
     "subscription_end_date": {
       "type": "string",
-      "format": "date"
+      "format": "date",
+      "rls": {
+        "update": {
+          "user_condition": {
+            "role": "admin"
+          }
+        }
+      }
     },
     "stripe_customer_id": {
       "type": "string",
@@ -444,9 +496,20 @@
         {
           "$or": [
             {
-              "user_condition": {
-                "role": "user"
-              }
+              "$and": [
+                {
+                  "user_condition": {
+                    "role": "user"
+                  }
+                },
+                {
+                  "data.status": {
+                    "$in": [
+                      "pending"
+                    ]
+                  }
+                }
+              ]
             },
             {
               "user_condition": {
