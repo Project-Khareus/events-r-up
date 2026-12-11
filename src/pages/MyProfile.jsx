@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { base44 } from "@/api/base44Client";
 import { Link, useNavigate } from "react-router-dom";
 import { createPageUrl } from "../utils";
@@ -11,6 +11,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "sonner";
 import BiometricLogin from "../components/auth/BiometricLogin";
+import { THEME_EVENT, THEME_OPTIONS, getThemePreference, setThemePreference } from "@/lib/theme";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 const PANEL =
@@ -53,6 +54,37 @@ function Section({ title, subtitle, children }) {
         {children}
       </div>
     </section>
+  );
+}
+
+function AppearancePicker() {
+  const [choice, setChoice] = useState(getThemePreference);
+  useEffect(() => {
+    const sync = () => setChoice(getThemePreference());
+    window.addEventListener(THEME_EVENT, sync);
+    return () => window.removeEventListener(THEME_EVENT, sync);
+  }, []);
+  return (
+    <div className="px-4 py-3">
+      <p id="appearance-label" className="text-[14.5px] text-ink dark:text-[#F1E8E0]">Appearance</p>
+      <div role="radiogroup" aria-labelledby="appearance-label" className="mt-2 grid grid-cols-3 border border-[rgba(59,50,43,0.18)] dark:border-[rgba(241,232,224,0.16)]">
+        {THEME_OPTIONS.map((option) => {
+          const selected = choice === option.value;
+          return (
+            <button
+              key={option.value}
+              type="button"
+              role="radio"
+              aria-checked={selected}
+              onClick={() => { setThemePreference(option.value); setChoice(option.value); }}
+              className={`min-h-[44px] px-2 text-[13px] leading-tight transition-colors ${selected ? "bg-ink text-cream dark:bg-[#F1E8E0] dark:text-[#211B16]" : "text-ink dark:text-[#F1E8E0] hover:bg-[rgba(169,126,46,0.08)]"}`}
+            >
+              {option.label}
+            </button>
+          );
+        })}
+      </div>
+    </div>
   );
 }
 
@@ -298,6 +330,7 @@ export default function MyProfile() {
           {/* Account */}
           <Section title="Account">
             <LinkRow to={createPageUrl("Settings")} icon={Settings} label="Edit profile and settings" />
+            <AppearancePicker />
             <LinkRow to={`${createPageUrl("UserProfile")}?userId=${user.id}`} icon={Eye} label="See my public profile" />
             <LinkRow to={createPageUrl("HelpCenter")} icon={HelpCircle} label="Help" />
             <LinkRow onClick={handleLogout} icon={LogOut} label="Log out" />
