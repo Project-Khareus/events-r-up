@@ -1,47 +1,137 @@
-import React, { useState, useEffect } from "react";
+import { useState } from "react";
 import { base44 } from "@/api/base44Client";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { createPageUrl } from "../utils";
+import { getVendorUrl } from "../utils/vendorUrl";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Shield, Calendar, Smartphone, Camera, Loader2 } from "lucide-react";
+import {
+  BarChart3, CalendarDays, CalendarPlus, Camera, ChevronRight, Eye, Heart, HelpCircle, Inbox,
+  Loader2, LogOut, MessageCircle, Pencil, Settings, Smartphone, Store,
+} from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "sonner";
 import BiometricLogin from "../components/auth/BiometricLogin";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 const PANEL =
   "bg-linen dark:bg-[#2A231D] border border-[rgba(59,50,43,0.14)] dark:border-[rgba(241,232,224,0.16)] rounded-none";
-const EYEBROW =
-  "text-[12px] font-medium text-[rgba(59,50,43,0.45)] dark:text-[rgba(241,232,224,0.5)]";
-const FIELD =
-  "flex items-center gap-2 min-h-[44px] px-3 bg-cream dark:bg-[#211B16] border border-[rgba(59,50,43,0.14)] dark:border-[rgba(241,232,224,0.16)] rounded-none text-[14px] text-ink dark:text-[#F1E8E0]";
+
+const ROW =
+  "flex items-center gap-3 min-h-[52px] px-4 py-3 text-ink dark:text-[#F1E8E0] no-underline hover:bg-[rgba(169,126,46,0.08)] active:bg-[rgba(169,126,46,0.12)] transition-colors";
+const MUTED = "text-[13px] font-light text-[rgba(59,50,43,0.62)] dark:text-[rgba(241,232,224,0.66)]";
+
+const STATUS = {
+  approved: { label: "Live", cls: "bg-emerald-600/10 text-emerald-700 dark:text-emerald-400" },
+  pending: { label: "Waiting for review", cls: "bg-amber-500/10 text-amber-700 dark:text-amber-400" },
+  rejected: { label: "Needs changes", cls: "bg-red-600/10 text-red-700 dark:text-red-400" },
+  suspended: { label: "Paused", cls: "bg-[rgba(59,50,43,0.08)] text-[rgba(59,50,43,0.7)] dark:text-[rgba(241,232,224,0.66)]" },
+};
+
+function LinkRow({ to, icon: Icon, label, hint, onClick }) {
+  const inner = (
+    <>
+      <Icon className="h-[18px] w-[18px] shrink-0 text-gold-text dark:text-gold-dark" strokeWidth={1.6} />
+      <span className="min-w-0 flex-1">
+        <span className="block text-[14.5px]">{label}</span>
+        {hint && <span className={`block ${MUTED} text-[12.5px]`}>{hint}</span>}
+      </span>
+      {to && <ChevronRight className="h-4 w-4 shrink-0 text-[rgba(59,50,43,0.35)] dark:text-[rgba(241,232,224,0.4)]" />}
+    </>
+  );
+  if (to) return <Link to={to} className={ROW}>{inner}</Link>;
+  return <button type="button" onClick={onClick} className={`${ROW} w-full text-left`}>{inner}</button>;
+}
+
+function Section({ title, subtitle, children }) {
+  return (
+    <section className={PANEL}>
+      <div className="px-4 md:px-5 pt-5 pb-3">
+        <h2 className="font-medium text-[20px] text-ink dark:text-[#F1E8E0]">{title}</h2>
+        {subtitle && <p className={`mt-0.5 ${MUTED}`}>{subtitle}</p>}
+      </div>
+      <div className="divide-y divide-[rgba(59,50,43,0.1)] dark:divide-[rgba(241,232,224,0.1)] border-t border-[rgba(59,50,43,0.1)] dark:border-[rgba(241,232,224,0.1)]">
+        {children}
+      </div>
+    </section>
+  );
+}
+
+function ListingCard({ vendor }) {
+  const status = STATUS[vendor.status] || STATUS.pending;
+  return (
+    <div className="p-4 md:p-5">
+      <div className="flex items-center gap-3">
+        <div className="h-14 w-14 shrink-0 overflow-hidden bg-[rgba(59,50,43,0.08)] dark:bg-[#211B16] flex items-center justify-center">
+          {vendor.image_url
+            ? <img src={vendor.image_url} alt="" className="h-full w-full object-cover" />
+            : <Store className="h-6 w-6 text-[rgba(59,50,43,0.4)]" />}
+        </div>
+        <div className="min-w-0 flex-1">
+          <p className="font-serif text-[20px] leading-tight text-ink dark:text-[#F1E8E0] truncate">{vendor.business_name || "Your listing"}</p>
+          <span className={`mt-1 inline-block px-2 py-0.5 text-[11.5px] font-medium ${status.cls}`}>{status.label}</span>
+        </div>
+      </div>
+      <div className="mt-4 grid grid-cols-2 gap-2">
+        <Link
+          to={`${createPageUrl("EditVendor")}?id=${vendor.id}`}
+          className="flex items-center justify-center gap-2 min-h-[44px] bg-ink dark:bg-[#F1E8E0] text-cream dark:text-[#211B16] text-[13px] font-medium no-underline"
+        >
+          <Pencil className="h-4 w-4" /> Edit listing
+        </Link>
+        {vendor.status === "approved" ? (
+          <Link
+            to={getVendorUrl(vendor)}
+            className="flex items-center justify-center gap-2 min-h-[44px] border border-[rgba(59,50,43,0.28)] dark:border-[rgba(241,232,224,0.2)] text-ink dark:text-[#F1E8E0] text-[13px] font-medium no-underline"
+          >
+            <Eye className="h-4 w-4" /> See it live
+          </Link>
+        ) : (
+          <Link
+            to={createPageUrl("ManageListing")}
+            className="flex items-center justify-center gap-2 min-h-[44px] border border-[rgba(59,50,43,0.28)] dark:border-[rgba(241,232,224,0.2)] text-ink dark:text-[#F1E8E0] text-[13px] font-medium no-underline"
+          >
+            <Eye className="h-4 w-4" /> Check status
+          </Link>
+        )}
+      </div>
+    </div>
+  );
+}
 
 export default function MyProfile() {
   const navigate = useNavigate();
-  const [isLoading, setIsLoading] = useState(true);
-  const [user, setUser] = useState(null);
+  const queryClient = useQueryClient();
   const [uploadingCover, setUploadingCover] = useState(false);
 
-  useEffect(() => {
-    const fetchUser = async () => {
+  // Same query and cache as the bottom bar. It never redirects by itself: sending people
+  // to the login page whenever the check failed is what made this page flash and go white
+  // (login bounced them straight back, and round it went). A signed-out visitor now sees a
+  // sign-in button instead.
+  const { data: user, isLoading } = useQuery({
+    queryKey: ["currentUser"],
+    queryFn: async () => {
       try {
         const isAuth = await base44.auth.isAuthenticated();
-        if (!isAuth) {
-          base44.auth.redirectToLogin(createPageUrl("MyProfile"));
-          return;
-        }
-        const userData = await base44.auth.me();
-        setUser(userData);
-      } catch (error) {
-        console.error("Failed to fetch user:", error);
-        toast.error("Failed to load profile");
-      } finally {
-        setIsLoading(false);
+        if (!isAuth) return null;
+        return await base44.auth.me();
+      } catch {
+        return null;
       }
-    };
-    fetchUser();
-  }, []);
+    },
+    staleTime: 300000,
+    refetchOnWindowFocus: false,
+    retry: 1,
+  });
 
+  // Listings this person owns (same cache as Manage Listing).
+  const { data: vendors = [], isLoading: loadingVendors } = useQuery({
+    queryKey: ["userVendors", user?.id],
+    queryFn: async () => {
+      const list = await base44.entities.Vendor.filter({ user_id: user.id }, "-created_date", 100);
+      return Array.isArray(list) ? list : list?.items || [];
+    },
+    enabled: !!user?.id,
+  });
   const { data: devices = [] } = useQuery({
     queryKey: ['userDevices', user?.id],
     queryFn: () => base44.entities.UserDevice.filter({ user_id: user.id }),
@@ -54,30 +144,46 @@ export default function MyProfile() {
     enabled: !!user?.id,
   });
 
-  const { data: userProfiles = [], refetch: refetchProfile } = useQuery({
+  // The top bar and Settings share this cache key and store ONE profile (or null), not a
+  // list. This page used to store a list and read [0] from it, so for anyone without a
+  // profile record yet it read null[0] and the whole page went white.
+  const { data: userProfile = null, refetch: refetchProfile } = useQuery({
     queryKey: ['userProfile', user?.id],
-    queryFn: () => base44.entities.UserProfile.filter({ user_id: user.id }),
+    queryFn: async () => {
+      const profiles = await base44.entities.UserProfile.filter({ user_id: user.id });
+      return profiles?.[0] || null;
+    },
     enabled: !!user?.id,
   });
-  const userProfile = userProfiles[0];
 
   const handleCoverUpload = async (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
     setUploadingCover(true);
-    const { file_url } = await base44.integrations.Core.UploadFile({ file });
-    if (userProfile) {
-      await base44.entities.UserProfile.update(userProfile.id, { cover_image_url: file_url });
-    } else {
-      await base44.entities.UserProfile.create({
-        user_id: user.id,
-        display_name: user.full_name || "User",
-        cover_image_url: file_url,
-      });
+    try {
+      const { file_url } = await base44.integrations.Core.UploadFile({ file });
+      if (userProfile) {
+        await base44.entities.UserProfile.update(userProfile.id, { cover_image_url: file_url });
+      } else {
+        await base44.entities.UserProfile.create({
+          user_id: user.id,
+          display_name: user.full_name || "User",
+          cover_image_url: file_url,
+        });
+      }
+      await refetchProfile();
+      toast.success("Cover image updated");
+    } catch {
+      toast.error("That photo didn't upload. Please try again.");
+    } finally {
+      setUploadingCover(false);
     }
-    await refetchProfile();
-    setUploadingCover(false);
-    toast.success("Cover image updated");
+  };
+
+  const handleLogout = async () => {
+    queryClient.removeQueries({ queryKey: ["currentUser"] });
+    await base44.auth.logout();
+    navigate(createPageUrl("Home"));
   };
 
   if (isLoading) {
@@ -94,22 +200,28 @@ export default function MyProfile() {
 
   if (!user) {
     return (
-      <div className="min-h-screen bg-cream dark:bg-[#211B16] flex items-center justify-center px-5">
+      <div className="min-h-[70vh] bg-cream dark:bg-[#211B16] flex items-center justify-center px-5 pb-[82px] md:pb-0">
         <div className={`${PANEL} max-w-md w-full text-center p-8`}>
-          <h1 className="font-serif text-[26px] text-ink dark:text-[#F1E8E0]">Profile unavailable</h1>
-          <p className="mt-2 text-[14px] font-light text-[rgba(59,50,43,0.62)] dark:text-[rgba(241,232,224,0.66)]">
-            We couldn't load your profile. Please sign in again to continue.
+          <h1 className="font-serif text-[28px] text-ink dark:text-[#F1E8E0]">Your account</h1>
+          <p className={`mt-2 ${MUTED} text-[14px]`}>
+            Sign in to see your bookings, saved vendors and messages, or to manage your business listing.
           </p>
           <button
-            onClick={() => base44.auth.redirectToLogin(window.location.pathname)}
+            onClick={() => base44.auth.redirectToLogin(window.location.href)}
             className="mt-6 w-full min-h-[48px] rounded-none bg-ink dark:bg-[#F1E8E0] text-cream dark:text-[#211B16] text-[13px] font-medium hover:bg-ink-deep transition-colors"
           >
-            Sign in again
+            Sign in
           </button>
+          <Link to={createPageUrl("VendorSignup")} className="mt-4 inline-block text-[13px] text-gold-text dark:text-gold-dark">
+            List your business (free)
+          </Link>
         </div>
       </div>
     );
   }
+
+  const hasListing = vendors.length > 0;
+  const bookingsUrl = createPageUrl("Bookings");
 
   return (
     <div className="min-h-screen bg-cream dark:bg-[#211B16] pb-[82px] md:pb-0">
@@ -129,71 +241,71 @@ export default function MyProfile() {
             </label>
           </div>
           <div className="px-5 md:px-6 pb-5 -mt-10">
-            <div className="flex flex-col sm:flex-row sm:items-end gap-4">
+            <div className="flex flex-col gap-3">
               <Avatar className="h-20 w-20 md:h-24 md:w-24 border-2 border-cream dark:border-[#2A231D]">
-                <AvatarImage src={user?.avatar_url} />
+                <AvatarImage src={user.avatar_url} />
                 <AvatarFallback className="bg-[rgba(169,126,46,0.12)] text-gold-text dark:text-gold-dark font-medium text-3xl">
-                  {user?.full_name?.[0] || 'U'}
+                  {user.full_name?.[0] || "U"}
                 </AvatarFallback>
               </Avatar>
-              <div className="flex-1 min-w-0">
-                <h1 className="font-serif text-[26px] md:text-[32px] text-ink dark:text-[#F1E8E0] truncate">{user?.full_name}</h1>
-                <p className="text-[13.5px] font-light text-[rgba(59,50,43,0.62)] dark:text-[rgba(241,232,224,0.66)] truncate">{user?.email}</p>
-              </div>
-              <div className="flex gap-3 shrink-0">
-                <button
-                  onClick={() => navigate(createPageUrl("UserProfile") + `?userId=${user?.id}`)}
-                  className="min-h-[44px] px-4 rounded-none border border-[rgba(59,50,43,0.28)] dark:border-[rgba(241,232,224,0.16)] text-ink dark:text-[#F1E8E0] text-[12px] font-medium hover:bg-[rgba(169,126,46,0.08)] transition-colors"
-                >
-                  Public profile
-                </button>
-                <button
-                  onClick={() => navigate(createPageUrl("Settings"))}
-                  className="min-h-[44px] px-4 rounded-none bg-ink dark:bg-[#F1E8E0] text-cream dark:text-[#211B16] text-[12px] font-medium hover:bg-ink-deep transition-colors"
-                >
-                  Edit profile
-                </button>
+              <div className="min-w-0">
+                <h1 className="font-serif text-[26px] md:text-[32px] leading-tight text-ink dark:text-[#F1E8E0] truncate">{user.full_name || "Your account"}</h1>
+                <p className={`${MUTED} truncate`}>{user.email}</p>
               </div>
             </div>
           </div>
         </div>
 
         <div className="space-y-6">
-          {/* Account Details */}
-          <section className={`${PANEL} p-5 md:p-7`}>
-            <h2 className="font-medium text-[22px] text-ink dark:text-[#F1E8E0]">Account details</h2>
-            <p className="mt-1 text-[13.5px] font-light text-[rgba(59,50,43,0.62)] dark:text-[rgba(241,232,224,0.66)]">
-              Your basic account information
-            </p>
-            <div className="mt-5 grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <p className={EYEBROW}>Full name</p>
-                <div className={FIELD}>{user?.full_name || '—'}</div>
-              </div>
-              <div className="space-y-2">
-                <p className={EYEBROW}>Email</p>
-                <div className={`${FIELD} truncate`}>{user?.email || '—'}</div>
-              </div>
-              <div className="space-y-2">
-                <p className={EYEBROW}>Role</p>
-                <div className={FIELD}>
-                  <Shield className="h-4 w-4 text-gold-text dark:text-gold-dark" />
-                  <span className="capitalize">{user?.role}</span>
-                </div>
-              </div>
-              <div className="space-y-2">
-                <p className={EYEBROW}>Member since</p>
-                <div className={FIELD}>
-                  <Calendar className="h-4 w-4 text-gold-text dark:text-gold-dark" />
-                  <span>{new Date(user?.created_date).toLocaleDateString()}</span>
-                </div>
-              </div>
-            </div>
-          </section>
+          {/* Business: shown first for vendors, since that's what they come here for */}
+          {hasListing ? (
+            <Section
+              title={vendors.length > 1 ? "Your businesses" : "Your business"}
+              subtitle="What customers see on Khareus"
+            >
+              {vendors.map((vendor) => <ListingCard key={vendor.id} vendor={vendor} />)}
+              <LinkRow to={`${bookingsUrl}?view=business`} icon={Inbox} label="Booking requests" hint="Customers asking to book you" />
+              <LinkRow to={createPageUrl("VendorAnalytics")} icon={BarChart3} label="Views and enquiries" />
+              <LinkRow to={createPageUrl("ManageListing")} icon={Store} label="All listing tools" hint="Ghana Card check, add another listing" />
+            </Section>
+          ) : !loadingVendors && (
+            <Link
+              to={createPageUrl("VendorSignup")}
+              className={`${PANEL} flex items-center gap-4 p-4 md:p-5 no-underline hover:bg-[rgba(169,126,46,0.06)] transition-colors`}
+            >
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[#2A231D] text-gold-dark">
+                <Store className="h-5 w-5" strokeWidth={1.6} />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block font-serif text-[20px] leading-tight text-ink dark:text-[#F1E8E0]">Run an events business?</span>
+                <span className={`block ${MUTED}`}>List it free and get in front of families planning events.</span>
+              </span>
+              <ChevronRight className="h-4 w-4 shrink-0 text-gold-text dark:text-gold-dark" />
+            </Link>
+          )}
+
+          {/* Planning: everyone books vendors, vendors included */}
+          <Section
+            title="Your planning"
+            subtitle={hasListing ? "For when you're the one booking other vendors" : "Vendors you've booked, saved and messaged"}
+          >
+            <LinkRow to={`${bookingsUrl}?view=mine`} icon={CalendarDays} label="My bookings" hint="Requests and quotes you've sent" />
+            <LinkRow to={createPageUrl("Messages")} icon={MessageCircle} label="Messages" />
+            <LinkRow to={createPageUrl("MyPicks")} icon={Heart} label="My Picks" hint="Vendors you've saved" />
+            <LinkRow to={`${createPageUrl("UserProfile")}?userId=${user.id}`} icon={CalendarPlus} label="Events I'm hosting" />
+          </Section>
+
+          {/* Account */}
+          <Section title="Account">
+            <LinkRow to={createPageUrl("Settings")} icon={Settings} label="Edit profile and settings" />
+            <LinkRow to={`${createPageUrl("UserProfile")}?userId=${user.id}`} icon={Eye} label="See my public profile" />
+            <LinkRow to={createPageUrl("HelpCenter")} icon={HelpCircle} label="Help" />
+            <LinkRow onClick={handleLogout} icon={LogOut} label="Log out" />
+          </Section>
 
           {/* Biometric */}
-          <section className={`${PANEL} p-5 md:p-7`}>
-            <h2 className="font-medium text-[22px] text-ink dark:text-[#F1E8E0] flex items-center gap-2.5">
+          <section id="security" className={`${PANEL} p-5 md:p-7`}>
+            <h2 className="font-medium text-[20px] text-ink dark:text-[#F1E8E0] flex items-center gap-2.5">
               <Smartphone className="h-5 w-5 text-gold-text dark:text-gold-dark" />
               Biometric authentication
             </h2>
@@ -229,7 +341,7 @@ export default function MyProfile() {
 
           {/* Trusted Devices */}
           <section className={`${PANEL} p-5 md:p-7`}>
-            <h2 className="font-medium text-[22px] text-ink dark:text-[#F1E8E0]">Trusted devices</h2>
+            <h2 className="font-medium text-[20px] text-ink dark:text-[#F1E8E0]">Trusted devices</h2>
             <p className="mt-1 text-[13.5px] font-light text-[rgba(59,50,43,0.62)] dark:text-[rgba(241,232,224,0.66)]">
               Devices you've used to access your account
             </p>
