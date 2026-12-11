@@ -122,6 +122,17 @@ export default function AdminVendors() {
   const approvedVendors = filterVendors(allVendors.filter(v => v.status === 'approved' && !v.has_pending_changes));
   const suspendedVendors = filterVendors(allVendors.filter(v => v.status === 'suspended'));
 
+  // Sign-ups people started but haven't submitted (saved as they type, removed on submit)
+  const { data: unfinishedDrafts = [] } = useQuery({
+    queryKey: ['admin_vendor_drafts'],
+    queryFn: async () => {
+      const list = await base44.entities.VendorDraft.list('-saved_at', 200);
+      return Array.isArray(list) ? list : list?.items || [];
+    },
+    staleTime: 60000,
+  });
+  const STEP_NAMES = ["Business details", "Photos", "Contact", "Verification"];
+
   const approveMutation = useMutation({
     mutationFn: async (vendor) => {
       const vendorId = typeof vendor === 'string' ? vendor : vendor.id;
@@ -523,6 +534,9 @@ export default function AdminVendors() {
             <TabsTrigger value="all" className="gap-2">
               All Vendors ({approvedVendors.length})
             </TabsTrigger>
+            <TabsTrigger value="unfinished" className="gap-2">
+              Unfinished sign-ups ({unfinishedDrafts.length})
+            </TabsTrigger>
             <TabsTrigger value="suspended" className="gap-2 text-red-600">
               <Ban className="h-4 w-4" />
               Suspended ({suspendedVendors.length})
@@ -753,6 +767,38 @@ export default function AdminVendors() {
                     </tbody>
                   </table>
                 </div>
+              </div>
+            )}
+          </TabsContent>
+
+          <TabsContent value="unfinished">
+            {unfinishedDrafts.length === 0 ? (
+              <Card className="p-12 text-center bg-white">
+                <p className="text-slate-500">No unfinished sign-ups right now.</p>
+              </Card>
+            ) : (
+              <div className="grid gap-3">
+                <p className="text-sm text-slate-500">People who started a listing but haven't submitted it yet. They can carry on from any device by signing in and opening List your business.</p>
+                {unfinishedDrafts.map((draft) => (
+                  <Card key={draft.id} className="p-4 bg-white flex flex-wrap items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="font-medium text-slate-900">{draft.business_name || "No business name yet"}</p>
+                      <p className="text-sm text-slate-500 break-all">{draft.contact_email || "No email yet"}</p>
+                      <p className="text-xs text-slate-400 mt-1">
+                        Stopped at: {STEP_NAMES[draft.step] || STEP_NAMES[0]}
+                        {draft.saved_at && ` · last worked on ${new Date(draft.saved_at).toLocaleString()}`}
+                      </p>
+                    </div>
+                    {draft.contact_email && (
+                      <a
+                        href={`mailto:${draft.contact_email}?subject=${encodeURIComponent("Finish your Khareus listing")}`}
+                        className="text-sm font-medium text-sky-800 underline underline-offset-2"
+                      >
+                        Email them
+                      </a>
+                    )}
+                  </Card>
+                ))}
               </div>
             )}
           </TabsContent>
