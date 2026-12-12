@@ -11,6 +11,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Search, HelpCircle, Mail, MapPin, Calendar, Users, CreditCard, Shield, Settings } from "lucide-react";
+import { SUPPORT_EMAIL } from "@/lib/contact";
 
 export default function HelpCenter() {
   return (
@@ -279,7 +280,7 @@ export default function HelpCenter() {
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
             <Button className="bg-gold hover:bg-gold-text" asChild>
-              <a href="mailto:support@eventsrup.com">
+              <a href={`mailto:${SUPPORT_EMAIL}`}>
                 Contact Support
               </a>
             </Button>

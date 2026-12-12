@@ -78,15 +78,19 @@ export default function Settings() {
 
   const deleteAccountMutation = useMutation({
     mutationFn: async () => {
-      // Delete all vendor listings
-      await Promise.all(vendors.map(v => base44.entities.Vendor.delete(v.id)));
-      // Note: Actual user account deletion would need admin/backend support
-      await base44.auth.logout();
+      // The server deletes the account itself, its listings (cancelling any paid plan) and
+      // everything else that belongs to it.
+      const { data } = await base44.functions.invoke("deleteMyAccount", { confirm: "DELETE" });
+      if (!data?.deleted) throw new Error(data?.error || "Could not delete the account.");
       return true;
     },
     onSuccess: () => {
-      toast.success("Account data deleted. Redirecting...");
-      setTimeout(() => navigate(createPageUrl("Home")), 2000);
+      toast.success("Your account has been deleted.");
+      setDeleteAccountOpen(false);
+      setTimeout(() => base44.auth.logout(window.location.origin + createPageUrl("Home")), 1200);
+    },
+    onError: (err) => {
+      toast.error(err?.response?.data?.error || err?.message || "Could not delete the account. Try again.");
     },
   });
 
@@ -513,6 +517,7 @@ export default function Settings() {
                 <li>All vendor listings ({vendors.length})</li>
                 <li>All bookings and messages</li>
                 <li>All favorites and reviews</li>
+                <li>Any paid plan, which is cancelled so it stops charging</li>
               </ul>
               <p className="font-medium pt-2">Type <span className="font-bold text-slate-900">DELETE</span> to confirm:</p>
             </DialogDescription>

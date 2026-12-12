@@ -1,7 +1,7 @@
 // Posts a vendor's social publication result to the #social_videos Slack channel.
 // Used by socialMedia (right after publishing) and by notifySocialPublication.
 const CHANNEL_ID = 'C0CDT8F28MC';
-const APP_URL = 'https://eventsrup.com';
+const APP_URL = 'https://khareus.com';
 
 function escapeSlack(value) {
   return String(value || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');

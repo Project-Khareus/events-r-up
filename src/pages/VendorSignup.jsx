@@ -11,6 +11,7 @@ import VendorForm from "../components/vendor/VendorForm";
 import { normalizeVendorName } from "@/utils/vendorUrl";
 import { isLiveCountry } from "@/lib/countries";
 import { clearLocalDraft, clearAccountDraft } from "@/lib/vendorDraft";
+import { canShowPaidPlans } from "@/lib/nativeApp";
 
 export default function VendorSignup() {
   const navigate = useNavigate();
@@ -122,13 +123,15 @@ export default function VendorSignup() {
         return { reused: true, vendorId: reusedVendor.id };
       }
 
-      // Check if trial is selected
-      if (data.subscription_type === 'trial') {
+      // Check if trial is selected. The iPhone app offers only the trial (lib/nativeApp.js).
+      if (data.subscription_type === 'trial' || !canShowPaidPlans()) {
         // Count existing trial listings for this user
         const trialCount = allVendors.filter((v) => v.is_trial === true).length;
 
         if (trialCount >= 3) {
-          throw new Error("You've reached the maximum of 3 trial listings. Please choose a paid plan.");
+          throw new Error(canShowPaidPlans()
+            ? "You've reached the maximum of 3 trial listings. Please choose a paid plan."
+            : "You've reached the maximum of 3 trial listings.");
         }
 
         // Create trial vendor directly without payment
