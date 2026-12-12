@@ -9,6 +9,13 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=Jost:wght@300;400;500;600&display=swap" rel="stylesheet" />
     <script>
+      // In the iPhone app, let the page draw behind the status bar (time, battery), as in
+      // Facebook. Without viewport-fit=cover iOS keeps the page below it and fills that strip
+      // with the page background. The browser keeps the usual viewport.
+      if (/KhareusiOS/.test(navigator.userAgent)) {
+        var vp = document.querySelector('meta[name="viewport"]');
+        if (vp) vp.setAttribute("content", "width=device-width, initial-scale=1.0, viewport-fit=cover");
+      }
       // Apply the saved light/dark choice before the page draws (see src/lib/theme.js)
       (function () {
         try {
