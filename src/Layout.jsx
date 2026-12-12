@@ -20,7 +20,7 @@ export default function Layout({ children }) {
   useDarkModeClass();
   const { pathname } = useLocation();
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col" style={{ paddingTop: 'env(safe-area-inset-top)', paddingBottom: 'env(safe-area-inset-bottom)' }}>
+    <div className="min-h-screen bg-slate-50 flex flex-col" style={{ paddingBottom: 'env(safe-area-inset-bottom)' }}>
       <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossOrigin="" />
       <DeviceCheck />
       <Navbar />
