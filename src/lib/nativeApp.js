@@ -54,21 +54,22 @@ export async function nativeLogin() {
 }
 
 // ---- Status bar ------------------------------------------------------------------------
-// The app shows the site below the iPhone's status bar (time, battery). The shell paints the
-// strip behind it, so the site tells it which colours match the menu bar: cream with dark
-// text, or the dark theme's brown with light text. Re-run whenever the theme changes.
+// The site runs right up under the iPhone's status bar (time, battery), as Facebook does: the
+// menu bar fills that strip, and when it slides away the page scrolls under a see-through
+// strip (StatusBarScrim). The site picks the text colour to suit the theme: dark text on
+// cream, light text on the dark theme's brown. Re-run whenever the theme changes.
 
 const STATUS_BAR = {
-  light: { color: "#F8F1EB", style: "LIGHT" }, // LIGHT = dark text, for light backgrounds
-  dark: { color: "#211B16", style: "DARK" },   // DARK = light text, for dark backgrounds
+  light: { style: "LIGHT" }, // LIGHT = dark text, for light backgrounds
+  dark: { style: "DARK" },   // DARK = light text, for dark backgrounds
 };
 
 export function syncStatusBar() {
   const cap = capacitor();
   if (!isIosApp() || !cap?.nativePromise || !cap.isPluginAvailable?.("StatusBar")) return;
-  const { color, style } = document.documentElement.classList.contains("dark") ? STATUS_BAR.dark : STATUS_BAR.light;
+  const { style } = document.documentElement.classList.contains("dark") ? STATUS_BAR.dark : STATUS_BAR.light;
+  cap.nativePromise("StatusBar", "setOverlaysWebView", { overlay: true }).catch(() => {});
   cap.nativePromise("StatusBar", "setStyle", { style }).catch(() => {});
-  cap.nativePromise("StatusBar", "setBackgroundColor", { color }).catch(() => {});
 }
 
 /** Keeps the status bar in step with the light / dark theme for as long as the app is open. */
