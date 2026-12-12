@@ -54,27 +54,64 @@ export async function nativeLogin() {
 }
 
 // ---- Status bar ------------------------------------------------------------------------
-// The site runs right up under the iPhone's status bar (time, battery), as Facebook does: the
-// menu bar fills that strip, and when it slides away the page scrolls under a see-through
-// strip (StatusBarScrim). The site picks the text colour to suit the theme: dark text on
-// cream, light text on the dark theme's brown. Re-run whenever the theme changes.
+// The page runs right behind the iPhone's status bar (time, battery), as in Facebook. Khareus
+// mixes cream and dark sections, so the site looks at what is behind the clock as you scroll
+// and switches the text between dark (on light colours) and white (on dark colours and photos).
 
-const STATUS_BAR = {
-  light: { style: "LIGHT" }, // LIGHT = dark text, for light backgrounds
-  dark: { style: "DARK" },   // DARK = light text, for dark backgrounds
-};
+const LIGHT_TEXT = "DARK";  // Capacitor's DARK style = light text, for dark backgrounds
+const DARK_TEXT = "LIGHT";  // Capacitor's LIGHT style = dark text, for light backgrounds
 
+function luminance(rgb) {
+  const [r, g, b] = rgb.map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+function firstColour(css) {
+  const m = css && css.match(/rgba?\(([^)]+)\)/);
+  if (!m) return null;
+  const [r, g, b, a = 1] = m[1].split(/[ ,/]+/).filter(Boolean).map(Number);
+  return a < 0.5 ? null : [r, g, b];
+}
+
+/** How bright the page is at a point: 0 (black) to 1 (white). Photos and video count as dark.
+ *  Looks through every layer at that point, top first, past see-through ones. */
+function brightnessAt(x, y) {
+  for (const el of document.elementsFromPoint(x, y)) {
+    if (/^(IMG|VIDEO|CANVAS|IFRAME)$/.test(el.tagName)) return 0.2;
+    const cs = getComputedStyle(el);
+    if (cs.visibility === "hidden" || Number(cs.opacity) < 0.5) continue;
+    const colour = firstColour(cs.backgroundColor) || firstColour(cs.backgroundImage);
+    if (colour) return luminance(colour);
+    if (cs.backgroundImage.includes("url(")) return 0.2;
+  }
+  return document.documentElement.classList.contains("dark") ? 0 : 1;
+}
+
+let lastStyle = null;
 export function syncStatusBar() {
   const cap = capacitor();
   if (!isIosApp() || !cap?.nativePromise || !cap.isPluginAvailable?.("StatusBar")) return;
-  const { style } = document.documentElement.classList.contains("dark") ? STATUS_BAR.dark : STATUS_BAR.light;
-  cap.nativePromise("StatusBar", "setOverlaysWebView", { overlay: true }).catch(() => {});
+  if (lastStyle === null) cap.nativePromise("StatusBar", "setOverlaysWebView", { overlay: true }).catch(() => {});
+  const y = 22; // the middle of the status bar
+  const light = (brightnessAt(40, y) + brightnessAt(window.innerWidth - 40, y)) / 2 > 0.4;
+  const style = light ? DARK_TEXT : LIGHT_TEXT;
+  if (style === lastStyle) return;
+  lastStyle = style;
   cap.nativePromise("StatusBar", "setStyle", { style }).catch(() => {});
 }
 
-/** Keeps the status bar in step with the light / dark theme for as long as the app is open. */
+/** Keeps the clock readable for as long as the app is open: on scroll, theme change and page change. */
 export function watchStatusBar() {
   if (!isIosApp() || typeof MutationObserver === "undefined") return;
+  let queued = false;
+  const queue = () => {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(() => { queued = false; syncStatusBar(); });
+  };
   syncStatusBar();
-  new MutationObserver(syncStatusBar).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+  window.addEventListener("scroll", queue, { passive: true });
+  window.addEventListener("resize", queue);
+  new MutationObserver(queue).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+  setInterval(queue, 700); // page changes, menus opening, images loading
 }
