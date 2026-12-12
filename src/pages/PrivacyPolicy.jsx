@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/accordion";
 import { Button } from "@/components/ui/button";
 import { Shield, Lock, Eye, Share2, Server, UserCheck, Mail, ArrowLeft, FileText } from "lucide-react";
+import { PRIVACY_EMAIL } from "@/lib/contact";
 
 export default function PrivacyPolicy() {
   const lastUpdated = "December 20, 2025";
@@ -189,7 +190,7 @@ export default function PrivacyPolicy() {
         <div className="mt-12 text-center">
           <p className="text-slate-600 mb-4">Have questions about our privacy practices?</p>
           <Button variant="outline" className="gap-2" asChild>
-            <a href="mailto:privacy@eventsrup.com">
+            <a href={`mailto:${PRIVACY_EMAIL}`}>
               <Mail className="h-4 w-4" />
               Contact Privacy Team
             </a>
