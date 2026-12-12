@@ -164,11 +164,8 @@ export default function Navbar() {
     navigate(createPageUrl("Home"));
   };
 
-  // On phones the home screen has no top header: the bottom tab bar handles navigation.
-  const hideOnPhoneHome = isCurrent("VendorMarketplace") || currentPath === "";
-
   return (
-    <nav className={`${hideOnPhoneHome ? "hidden md:block " : ""}bg-cream dark:bg-[#211B16] sticky top-0 z-50 border-b border-[rgba(59,50,43,0.14)] dark:border-[rgba(241,232,224,0.16)]`}>
+    <nav style={{ paddingTop: 'env(safe-area-inset-top)' }} className="bg-cream dark:bg-[#211B16] sticky top-0 z-50 border-b border-[rgba(59,50,43,0.14)] dark:border-[rgba(241,232,224,0.16)]">
       <div className="max-w-[1280px] mx-auto px-5 md:px-10">
         <div className="flex justify-between items-center h-[72px]">
 
