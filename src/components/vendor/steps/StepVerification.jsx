@@ -4,6 +4,7 @@ import { CreditCard, Loader2, Check, AlertCircle, ArrowLeft, Info, ShieldCheck, 
 import { PANEL, H2, SUB, BTN_PRIMARY, BTN_GHOST } from "./wizardStyles";
 import DiditVerificationDialog from "../DiditVerificationDialog";
 import { isLiveCountry, getCountryName, countryFlag } from "@/lib/countries";
+import { canShowPaidPlans } from "@/lib/nativeApp";
 
 const PLANS = [
   { key: "trial", name: "Trial", desc: "1 month free (max 3)", price: "Free", unit: "/mo", isTrial: true,
@@ -15,6 +16,8 @@ const PLANS = [
   { key: "annual", name: "Annual", desc: "Save yearly", price: "GHS 150", unit: "/year", badge: "Best Value",
     info: "Pay once for the whole year and save over 15% compared to monthly. Best for established vendors." },
 ];
+
+const APP_TRIAL_INFO = "Your listing is free for 1 month. You can have up to 3 trial listings at a time.";
 
 const GHANA_STATUS = {
   verified: { label: "Verified", icon: ShieldCheck, cls: "border-green-600/40 bg-green-600/10 text-green-700 dark:text-green-400",
@@ -29,7 +32,15 @@ export default function StepVerification({ formData, setFormData, onBack, onSubm
   const [diditOpen, setDiditOpen] = useState(false);
   const autoOpenedRef = useRef(false);
 
-  const selectedPlan = PLANS.find((p) => p.key === formData.subscription_type);
+  // In the iPhone app only the free trial is offered (see lib/nativeApp.js).
+  const plans = canShowPaidPlans() ? PLANS : PLANS.filter((p) => p.isTrial).map((p) => ({ ...p, info: APP_TRIAL_INFO }));
+  const selectedPlan = plans.find((p) => p.key === formData.subscription_type);
+
+  useEffect(() => {
+    if (!canShowPaidPlans() && formData.subscription_type !== "trial") {
+      setFormData((prev) => ({ ...prev, subscription_type: "trial" }));
+    }
+  }, [formData.subscription_type, setFormData]);
   const isWaitlist = !isLiveCountry(formData.country);
   const isGhana = (formData.country || "GH") === "GH";
   const ghanaStatus = formData.didit_session_id ? GHANA_STATUS[formData.ghana_card_status] || GHANA_STATUS.pending : null;
@@ -121,8 +132,8 @@ export default function StepVerification({ formData, setFormData, onBack, onSubm
       <div className={PANEL}>
         <h2 className={H2}>Choose a plan</h2>
 
-        <div className="mt-6 grid grid-cols-2 md:grid-cols-4 gap-3">
-          {PLANS.map((plan) => {
+        <div className={`mt-6 grid gap-3 ${plans.length > 1 ? "grid-cols-2 md:grid-cols-4" : "grid-cols-1 sm:grid-cols-2"}`}>
+          {plans.map((plan) => {
             const isSelected = formData.subscription_type === plan.key;
             return (
               <button

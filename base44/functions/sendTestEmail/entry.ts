@@ -18,7 +18,7 @@ Deno.serve(async (req) => {
                 <li>Manage your availability calendar</li>
                 <li>Respond to inquiries via messages</li>
             </ul>
-            <p><a href="https://eventsrup.com/ManageListing" style="display: inline-block; padding: 12px 24px; background-color: #4F46E5; color: white; text-decoration: none; border-radius: 8px; font-weight: 600; margin: 16px 0;">Manage Your Listing →</a></p>
+            <p><a href="https://khareus.com/ManageListing" style="display: inline-block; padding: 12px 24px; background-color: #4F46E5; color: white; text-decoration: none; border-radius: 8px; font-weight: 600; margin: 16px 0;">Manage Your Listing →</a></p>
             <p>Thank you for joining Khareus!</p>
         `
     });

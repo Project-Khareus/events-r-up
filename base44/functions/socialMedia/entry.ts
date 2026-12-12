@@ -224,7 +224,7 @@ export default async function(req) {
     const payload = await req.json().catch(() => ({}));
 
     if (['get_auth_url', 'fetch_photos'].includes(payload.action)) {
-      const allowedRedirects = ['https://khareus.base44.app/SocialCallback', 'https://eventsrup.com/SocialCallback'];
+      const allowedRedirects = ['https://khareus.base44.app/SocialCallback', 'https://khareus.com/SocialCallback'];
       if (!allowedRedirects.includes(payload.redirectUri)) return Response.json({ error: 'Invalid Facebook redirect' }, { status: 400 });
     }
 

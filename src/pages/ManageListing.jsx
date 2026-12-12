@@ -10,6 +10,7 @@ import { toast } from "sonner";
 import { Store, Loader2, Plus, Edit2, ExternalLink, Clock, CheckCircle2, BarChart3, AlertTriangle } from "lucide-react";
 import { differenceInDays, differenceInHours, parseISO, isPast } from "date-fns";
 import { getVendorUrl } from "../utils/vendorUrl";
+import { canShowPaidPlans } from "@/lib/nativeApp";
 import GhanaCardVerifyBanner, { needsGhanaCardVerification } from "../components/vendor/GhanaCardVerifyBanner";
 
 export default function ManageListing() {
@@ -206,7 +207,7 @@ export default function ManageListing() {
                       }`}>
                         {expired ? <AlertTriangle className="h-3.5 w-3.5" /> : <Clock className="h-3.5 w-3.5" />}
                         {expired 
-                          ? 'Trial expired. Upgrade to stay listed'
+                          ? (canShowPaidPlans() ? 'Trial expired. Upgrade to stay listed' : 'Trial ended. This listing is no longer shown')
                           : daysLeft === 0 
                             ? `Trial ends in ${hoursLeft}h`
                             : `Trial: ${daysLeft} day${daysLeft !== 1 ? 's' : ''} left`

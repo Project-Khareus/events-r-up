@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex">
+<title>Signing in…</title>
+<style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#F8F1EB;color:#3B322B;font:16px -apple-system,system-ui,sans-serif;text-align:center;padding:24px}</style>
+</head>
+<body>
+<p id="m">Signing you in…</p>
+<script>
+// Last stop of a sign-in the Khareus iPhone app runs in Apple's in-app sign-in sheet.
+// The login sends the browser here with ?access_token=…; this page hands it back to the
+// app through the khareus:// scheme, which closes the sheet. A plain page, so the web
+// app's own code never loads here and takes the token out of the URL first.
+(function () {
+  var q = new URLSearchParams(location.search);
+  var token = q.get("access_token");
+  var back = new URLSearchParams();
+  if (token) back.set("access_token", token); else back.set("error", q.get("error") || "no_token");
+  history.replaceState(null, "", location.pathname);
+  location.replace("khareus://auth?" + back.toString());
+  setTimeout(function () { document.getElementById("m").textContent = "You can close this and go back to Khareus."; }, 2500);
+})();
+</script>
+</body>
+</html>
