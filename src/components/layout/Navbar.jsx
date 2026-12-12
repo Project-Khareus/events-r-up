@@ -13,7 +13,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import NotificationItem from "../notifications/NotificationItem";
-import { isIosApp, diagnosticsTap } from "@/lib/nativeApp";
+import { isIosApp } from "@/lib/nativeApp";
 
 // In the iPhone app the menu bar slides away while you scroll down and comes back when you
 // scroll up, so the page can run under the status bar, as in Facebook.
@@ -192,7 +192,7 @@ export default function Navbar() {
         <div className="flex justify-between items-center h-[72px]">
 
           {/* Wordmark */}
-          <Link to={createPageUrl("VendorMarketplace")} onClick={diagnosticsTap} className="flex items-center">
+          <Link to={createPageUrl("VendorMarketplace")} className="flex items-center">
             <span className="font-serif text-[28px] font-medium leading-none tracking-[0.01em] text-ink dark:text-[#F1E8E0]">
               Khareus<span className="text-gold dark:text-gold-dark">.</span>
             </span>
