@@ -111,7 +111,6 @@ export default function HomeMasthead({ audience = "local", onAudienceChange, ven
             </ul>
         </div>
       </div>
-      <div className="kente-band" />
     </section>
   );
 }
