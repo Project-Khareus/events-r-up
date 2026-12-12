@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from "react";
+import React, { useState, useCallback, useEffect } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { base44 } from "@/api/base44Client";
 import { createPageUrl } from "../../utils";
@@ -13,6 +13,27 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import NotificationItem from "../notifications/NotificationItem";
+import { isIosApp } from "@/lib/nativeApp";
+
+// In the iPhone app the menu bar slides away while you scroll down and comes back when you
+// scroll up, so the page can run under the status bar, as in Facebook.
+function useHideOnScroll(enabled) {
+  const [hidden, setHidden] = useState(false);
+  useEffect(() => {
+    if (!enabled) return;
+    let last = window.scrollY;
+    const onScroll = () => {
+      const y = window.scrollY;
+      if (y < 80) setHidden(false);
+      else if (y > last + 6) setHidden(true);
+      else if (y < last - 6) setHidden(false);
+      last = y;
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, [enabled]);
+  return hidden;
+}
 
 const EVENT_MENUS = [
   {
@@ -102,6 +123,7 @@ export default function Navbar() {
   const currentPath = pathname.toLowerCase().replace(/\/+$/, "");
   const isCurrent = (page) => currentPath === createPageUrl(page);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const scrolledAway = useHideOnScroll(isIosApp()) && !mobileMenuOpen;
 
   const { data: user, isLoading } = useQuery({
     queryKey: ['currentUser'],
@@ -165,7 +187,7 @@ export default function Navbar() {
   };
 
   return (
-    <nav style={{ paddingTop: 'env(safe-area-inset-top)' }} className="bg-cream dark:bg-[#211B16] sticky top-0 z-50 border-b border-[rgba(59,50,43,0.14)] dark:border-[rgba(241,232,224,0.16)]">
+    <nav style={{ paddingTop: 'env(safe-area-inset-top)', transform: scrolledAway ? 'translateY(-100%)' : undefined, transition: 'transform 250ms ease' }} className="bg-cream dark:bg-[#211B16] sticky top-0 z-50 border-b border-[rgba(59,50,43,0.14)] dark:border-[rgba(241,232,224,0.16)]">
       <div className="max-w-[1280px] mx-auto px-5 md:px-10">
         <div className="flex justify-between items-center h-[72px]">
 
