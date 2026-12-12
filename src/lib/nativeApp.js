@@ -88,16 +88,32 @@ function brightnessAt(x, y) {
 }
 
 let lastStyle = null;
-export function syncStatusBar() {
+let checking = false;
+export async function syncStatusBar() {
   const cap = capacitor();
-  if (!isIosApp() || !cap?.nativePromise || !cap.isPluginAvailable?.("StatusBar")) return;
-  if (lastStyle === null) cap.nativePromise("StatusBar", "setOverlaysWebView", { overlay: true }).catch(() => {});
-  const y = 22; // the middle of the status bar
-  const light = (brightnessAt(40, y) + brightnessAt(window.innerWidth - 40, y)) / 2 > 0.4;
-  const style = light ? DARK_TEXT : LIGHT_TEXT;
-  if (style === lastStyle) return;
-  lastStyle = style;
-  cap.nativePromise("StatusBar", "setStyle", { style }).catch(() => {});
+  if (!isIosApp() || !cap?.nativePromise || !cap.isPluginAvailable?.("StatusBar") || checking) return;
+  checking = true;
+  try {
+    // The shell can switch overlay mode back off when its screen appears, so check every time
+    // and ask again. Until it is on, the clock sits on the shell's own strip: match that colour.
+    const info = await cap.nativePromise("StatusBar", "getInfo").catch(() => null);
+    let bright;
+    if (info && info.overlays === false) {
+      cap.nativePromise("StatusBar", "setOverlaysWebView", { overlay: true }).catch(() => {});
+      const hex = /^#?([0-9a-f]{6})/i.exec(info.color || "");
+      bright = hex ? luminance([0, 2, 4].map((i) => parseInt(hex[1].slice(i, i + 2), 16))) : 1;
+    } else {
+      const y = 22; // the middle of the status bar
+      bright = (brightnessAt(40, y) + brightnessAt(window.innerWidth - 40, y)) / 2;
+    }
+    const style = bright > 0.4 ? DARK_TEXT : LIGHT_TEXT;
+    if (style !== lastStyle) {
+      lastStyle = style;
+      cap.nativePromise("StatusBar", "setStyle", { style }).catch(() => {});
+    }
+  } finally {
+    checking = false;
+  }
 }
 
 /** Keeps the clock readable for as long as the app is open: on scroll, theme change and page change. */
