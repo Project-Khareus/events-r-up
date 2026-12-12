@@ -9,12 +9,12 @@ import { watchTheme } from "@/lib/theme";
 import { isIosApp } from "@/lib/nativeApp";
 
 // iPhone app only: a see-through strip behind the status bar (time, battery). The page
-// scrolls under it, blurred, and the clock stays readable in both themes.
+// scrolls under it, blurred and mostly covered, so the clock stays crisp in both themes.
 function StatusBarScrim() {
   return (
     <div
       aria-hidden="true"
-      className="fixed inset-x-0 top-0 z-[60] pointer-events-none bg-[rgba(248,241,235,0.72)] dark:bg-[rgba(33,27,22,0.72)] backdrop-blur-xl"
+      className="fixed inset-x-0 top-0 z-[60] pointer-events-none bg-[rgba(248,241,235,0.94)] dark:bg-[rgba(33,27,22,0.94)] backdrop-blur-xl"
       style={{ height: "env(safe-area-inset-top)", WebkitBackdropFilter: "blur(24px)" }}
     />
   );
