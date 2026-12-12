@@ -131,3 +131,47 @@ export function watchStatusBar() {
   new MutationObserver(queue).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
   setInterval(queue, 700); // page changes, menus opening, images loading
 }
+
+// ---- Diagnostics (temporary) ---------------------------------------------------------------
+// In the iPhone app, tapping the "Khareus." wordmark five times within three seconds shows
+// what iOS reports about the top of the screen, for fixing the status bar. Not shown in a
+// browser. To be removed once the status bar works.
+
+let diagTaps = [];
+export function diagnosticsTap() {
+  if (!isIosApp()) return;
+  const now = Date.now();
+  diagTaps = diagTaps.filter((t) => now - t < 3000).concat(now);
+  if (diagTaps.length >= 5) { diagTaps = []; showDiagnostics(); }
+}
+
+async function showDiagnostics() {
+  const cap = capacitor();
+  const probe = document.createElement("div");
+  probe.style.cssText = "position:fixed;visibility:hidden;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)";
+  document.body.appendChild(probe);
+  const insets = getComputedStyle(probe);
+  const nav = document.querySelector("nav")?.getBoundingClientRect();
+  const info = cap?.nativePromise ? await cap.nativePromise("StatusBar", "getInfo").catch((e) => ({ error: String(e?.message || e) })) : null;
+  const rows = {
+    viewport: document.querySelector('meta[name="viewport"]')?.content,
+    "inset top / bottom": `${insets.paddingTop} / ${insets.paddingBottom}`,
+    "window / screen": `${innerWidth}x${innerHeight} / ${screen.width}x${screen.height} @${devicePixelRatio}`,
+    "visual viewport": window.visualViewport ? `${Math.round(visualViewport.height)} offsetTop ${visualViewport.offsetTop}` : "-",
+    "scrollY": Math.round(scrollY),
+    "nav top / height": nav ? `${Math.round(nav.top)} / ${Math.round(nav.height)}` : "-",
+    capacitor: cap ? `${cap.getPlatform?.()} native=${cap.isNativePlatform?.()}` : "missing",
+    "StatusBar plugin": String(cap?.isPluginAvailable?.("StatusBar")),
+    "WebAuth plugin": String(cap?.isPluginAvailable?.("WebAuth")),
+    "StatusBar info": JSON.stringify(info),
+    "clock style set": String(lastStyle),
+    "user agent": navigator.userAgent.slice(-60),
+  };
+  probe.remove();
+  const box = document.createElement("div");
+  box.style.cssText = "position:fixed;inset:80px 12px auto 12px;z-index:2147483647;background:#fff;color:#111;font:12px/1.45 ui-monospace,Menlo,monospace;padding:14px;border-radius:12px;box-shadow:0 10px 40px rgba(0,0,0,.4);user-select:text;-webkit-user-select:text;word-break:break-all";
+  box.innerHTML = "<b>Khareus diagnostics</b> (screenshot this, then tap to close)<br><br>" +
+    Object.entries(rows).map(([k, v]) => `<b>${k}:</b> ${String(v).replace(/</g, "&lt;")}`).join("<br>");
+  box.addEventListener("click", () => box.remove());
+  document.body.appendChild(box);
+}
