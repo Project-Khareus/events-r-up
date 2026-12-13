@@ -1,17 +1,46 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, Play, X } from "lucide-react";
 
 /** A grid of a vendor's photos and videos that opens into a full-screen viewer. */
 export default function PhotoGrid({ images = [], videos = [], businessName }) {
   const media = [...images.map((url) => ({ type: "image", url })), ...videos.map((url) => ({ type: "video", url }))];
   const [open, setOpen] = useState(null);
+  const [drag, setDrag] = useState({ x: 0, y: 0, active: false });
+  const touch = useRef(null);
+
+  const close = () => setOpen(null);
+  const next = () => setOpen((i) => (i + 1) % media.length);
+  const prev = () => setOpen((i) => (i - 1 + media.length) % media.length);
+
+  const onTouchStart = (event) => {
+    if (event.touches.length !== 1) return;
+    const t = event.touches[0];
+    touch.current = { x: t.clientX, y: t.clientY, axis: null };
+  };
+  const onTouchMove = (event) => {
+    const start = touch.current;
+    if (!start || event.touches.length !== 1) return;
+    const t = event.touches[0];
+    const dx = t.clientX - start.x;
+    const dy = t.clientY - start.y;
+    if (!start.axis && Math.hypot(dx, dy) > 8) start.axis = Math.abs(dx) > Math.abs(dy) ? "x" : "y";
+    if (start.axis === "x" && media.length > 1) setDrag({ x: dx, y: 0, active: true });
+    if (start.axis === "y" && dy > 0) setDrag({ x: 0, y: dy, active: true });
+  };
+  const onTouchEnd = () => {
+    const start = touch.current;
+    touch.current = null;
+    if (start?.axis === "x" && Math.abs(drag.x) > 50) (drag.x < 0 ? next : prev)();
+    if (start?.axis === "y" && drag.y > 100) close();
+    setDrag({ x: 0, y: 0, active: false });
+  };
 
   useEffect(() => {
     if (open === null) return undefined;
     const onKey = (event) => {
-      if (event.key === "Escape") setOpen(null);
-      if (event.key === "ArrowRight") setOpen((i) => (i + 1) % media.length);
-      if (event.key === "ArrowLeft") setOpen((i) => (i - 1 + media.length) % media.length);
+      if (event.key === "Escape") close();
+      if (event.key === "ArrowRight") next();
+      if (event.key === "ArrowLeft") prev();
     };
     window.addEventListener("keydown", onKey);
     const previous = document.body.style.overflow;
@@ -73,32 +102,84 @@ export default function PhotoGrid({ images = [], videos = [], businessName }) {
       </div>
 
       {current && (
-        <div role="dialog" data-lightbox aria-modal="true" aria-label={`${businessName} photos`} className="fixed inset-0 z-[100] flex flex-col bg-[rgba(20,16,13,0.96)] text-cream">
-          <div className="flex items-center justify-between px-5 py-4">
-            <span className="text-[13px] tabular-nums text-[rgba(248,241,235,0.7)]">
+        <div
+          role="dialog"
+          data-lightbox
+          aria-modal="true"
+          aria-label={`${businessName} photos`}
+          className="fixed inset-0 z-[100] flex flex-col bg-[#14100D] text-cream"
+          style={{ paddingTop: "env(safe-area-inset-top)", paddingBottom: "env(safe-area-inset-bottom)" }}
+        >
+          {/* Top bar sits below the iPhone status bar, so the close button can always be tapped */}
+          <div className="flex items-center justify-between px-3 py-2">
+            <span className="pl-2 text-[14px] tabular-nums text-[rgba(248,241,235,0.8)]">
               {open + 1} / {media.length}
             </span>
-            <button type="button" onClick={() => setOpen(null)} aria-label="Close" className="rounded-full p-2 hover:bg-white/10">
+            <button
+              type="button"
+              onClick={close}
+              aria-label="Close"
+              className="flex h-11 w-11 items-center justify-center rounded-full bg-white/15 hover:bg-white/25 active:bg-white/30"
+            >
               <X className="h-6 w-6" />
             </button>
           </div>
-          <div className="relative flex min-h-0 flex-1 items-center justify-center px-4 pb-8 md:px-24">
-            {current.type === "video" ? (
-              <video src={current.url} controls autoPlay className="max-h-[calc(100dvh-9rem)] max-w-full md:max-w-[min(100%,1000px)]" />
-            ) : (
-              <img src={current.url} alt="" className="max-h-[calc(100dvh-9rem)] max-w-full object-contain md:max-w-[min(100%,1000px)]" />
-            )}
+
+          {/* Swipe left/right to browse, swipe down or tap the dark area to close */}
+          <div
+            className="relative flex min-h-0 flex-1 touch-none select-none items-center justify-center overflow-hidden md:px-24"
+            onClick={(event) => {
+              if (event.target === event.currentTarget) close();
+            }}
+            onTouchStart={onTouchStart}
+            onTouchMove={onTouchMove}
+            onTouchEnd={onTouchEnd}
+          >
+            <div
+              className="flex max-h-full max-w-full items-center justify-center"
+              style={{
+                transform: `translate(${drag.x}px, ${drag.y}px)`,
+                opacity: drag.y > 0 ? Math.max(0.4, 1 - drag.y / 400) : 1,
+                transition: drag.active ? "none" : "transform 200ms ease, opacity 200ms ease",
+              }}
+            >
+              {current.type === "video" ? (
+                <video key={current.url} src={current.url} controls autoPlay playsInline className="max-h-[calc(100dvh-10rem)] max-w-full md:max-w-[min(100%,1000px)]" />
+              ) : (
+                <img key={current.url} src={current.url} alt="" draggable={false} className="max-h-[calc(100dvh-10rem)] max-w-full object-contain md:max-w-[min(100%,1000px)]" />
+              )}
+            </div>
             {media.length > 1 && (
               <>
-                <button type="button" onClick={() => setOpen((open - 1 + media.length) % media.length)} aria-label="Previous" className="absolute left-2 rounded-full bg-white/10 p-3 hover:bg-white/20 md:left-6">
+                <button type="button" onClick={prev} aria-label="Previous" className="absolute left-6 hidden rounded-full bg-white/15 p-3 hover:bg-white/25 md:block">
                   <ChevronLeft className="h-6 w-6" />
                 </button>
-                <button type="button" onClick={() => setOpen((open + 1) % media.length)} aria-label="Next" className="absolute right-2 rounded-full bg-white/10 p-3 hover:bg-white/20 md:right-6">
+                <button type="button" onClick={next} aria-label="Next" className="absolute right-6 hidden rounded-full bg-white/15 p-3 hover:bg-white/25 md:block">
                   <ChevronRight className="h-6 w-6" />
                 </button>
               </>
             )}
           </div>
+
+          {/* Phones: clear previous/next buttons and dots below the photo, within thumb reach */}
+          {media.length > 1 && (
+            <div className="flex items-center justify-between gap-3 px-4 pb-3 pt-2 md:hidden">
+              <button type="button" onClick={prev} aria-label="Previous" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white/15 active:bg-white/30">
+                <ChevronLeft className="h-6 w-6" />
+              </button>
+              <div className="flex min-w-0 flex-wrap items-center justify-center gap-1.5" aria-hidden="true">
+                {media.map((item, index) => (
+                  <span
+                    key={item.url}
+                    className={`h-1.5 rounded-full transition-all ${index === open ? "w-4 bg-cream" : "w-1.5 bg-white/35"}`}
+                  />
+                ))}
+              </div>
+              <button type="button" onClick={next} aria-label="Next" className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-white/15 active:bg-white/30">
+                <ChevronRight className="h-6 w-6" />
+              </button>
+            </div>
+          )}
         </div>
       )}
     </>
