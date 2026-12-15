@@ -20,6 +20,7 @@ import { capitalizeHtmlSentences } from "@/components/utils/capitalizeHtml";
 import { getVendorUrl } from "../utils/vendorUrl";
 import { getVendorLocations, formatVendorLocationsShort } from "@/components/utils/vendorLocations";
 import PendingChangesReview from "@/components/admin/PendingChangesReview";
+import UnfinishedSignupCard from "@/components/admin/UnfinishedSignupCard";
 
 const CATEGORY_LABELS = {
   event_planner: "Event Planner",
@@ -131,7 +132,18 @@ export default function AdminVendors() {
     },
     staleTime: 60000,
   });
-  const STEP_NAMES = ["Business details", "Photos", "Contact", "Verification"];
+  // The accounts behind those drafts, for each person's name and any phone on their profile
+  const draftUserIds = [...new Set(unfinishedDrafts.map((d) => d.user_id).filter(Boolean))];
+  const { data: draftOwners = {} } = useQuery({
+    queryKey: ['admin_vendor_draft_owners', draftUserIds.join(',')],
+    enabled: draftUserIds.length > 0,
+    queryFn: async () => {
+      const list = await base44.entities.User.filter({ id: { $in: draftUserIds } });
+      const rows = Array.isArray(list) ? list : list?.items || [];
+      return Object.fromEntries(rows.map((u) => [u.id, u]));
+    },
+    staleTime: 300000,
+  });
 
   const approveMutation = useMutation({
     mutationFn: async (vendor) => {
@@ -778,26 +790,13 @@ export default function AdminVendors() {
               </Card>
             ) : (
               <div className="grid gap-3">
-                <p className="text-sm text-slate-500">People who started a listing but haven't submitted it yet. They can carry on from any device by signing in and opening List your business.</p>
+                <p className="text-sm text-slate-500">People who started a listing but haven't submitted it yet. Everything they typed is saved, so they can carry on from any device by signing in and opening List your business. Open Details to see what they entered, and use the buttons to follow up.</p>
                 {unfinishedDrafts.map((draft) => (
-                  <Card key={draft.id} className="p-4 bg-white flex flex-wrap items-center justify-between gap-3">
-                    <div className="min-w-0">
-                      <p className="font-medium text-slate-900">{draft.business_name || "No business name yet"}</p>
-                      <p className="text-sm text-slate-500 break-all">{draft.contact_email || "No email yet"}</p>
-                      <p className="text-xs text-slate-400 mt-1">
-                        Stopped at: {STEP_NAMES[draft.step] || STEP_NAMES[0]}
-                        {draft.saved_at && ` · last worked on ${new Date(draft.saved_at).toLocaleString()}`}
-                      </p>
-                    </div>
-                    {draft.contact_email && (
-                      <a
-                        href={`mailto:${draft.contact_email}?subject=${encodeURIComponent("Finish your Khareus listing")}`}
-                        className="text-sm font-medium text-sky-800 underline underline-offset-2"
-                      >
-                        Email them
-                      </a>
-                    )}
-                  </Card>
+                  <UnfinishedSignupCard
+                    key={draft.id}
+                    draft={draft}
+                    owner={draftOwners[draft.user_id]}
+                  />
                 ))}
               </div>
             )}
