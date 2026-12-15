@@ -136,6 +136,30 @@ export default function SupportChatBot() {
     };
   }, []);
 
+  // `position: fixed` tracks the LAYOUT viewport, not the VISUAL one, so when the phone's
+  // on-screen keyboard opens (typing in the chat input), window.innerHeight on iOS doesn't
+  // shrink to match — the panel and round button stay anchored to where the bottom of the
+  // screen *would* be without a keyboard, which is now behind it, and the panel's own fixed
+  // height then overshoots upward past the real visible area. window.visualViewport reports
+  // the actual visible area, so we measure the gap and shift both elements up to sit just
+  // above the keyboard instead of recalculating the usual CSS (desktop never sees a gap).
+  const [keyboardInset, setKeyboardInset] = useState(0);
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const update = () => {
+      const inset = window.innerHeight - vv.height - vv.offsetTop;
+      setKeyboardInset(inset > 24 ? Math.round(inset) : 0);
+    };
+    update();
+    vv.addEventListener('resize', update);
+    vv.addEventListener('scroll', update);
+    return () => {
+      vv.removeEventListener('resize', update);
+      vv.removeEventListener('scroll', update);
+    };
+  }, []);
+
   const sendMessage = async (e) => {
     e?.preventDefault();
     if (!input.trim() || loading) return;
@@ -219,18 +243,28 @@ export default function SupportChatBot() {
         </div>
       )}
 
-      {/* Floating Button */}
+      {/* Floating Button. Normally positioned by the bottom-24/md:bottom-6 classes; while
+          the keyboard is open (keyboardInset > 0) an inline bottom overrides them so it
+          sits just above the keyboard instead of behind it. */}
       {(consentDecided || open) && <button
         onClick={() => { setOpen(o => !o); setShowPromo(false); }}
         className={`fixed bottom-24 md:bottom-6 right-4 z-50 w-14 h-14 rounded-full bg-ink hover:bg-ink-deep text-cream border border-[rgba(169,126,46,0.5)] flex items-center justify-center transition-[colors,opacity] ${footerInView && !open ? 'max-md:pointer-events-none max-md:opacity-0' : ''}`}
+        style={keyboardInset ? { bottom: keyboardInset + 16 } : undefined}
         aria-label="Open Support Chat"
       >
         {open ? <X className="h-6 w-6" /> : <MessageCircle className="h-6 w-6" />}
       </button>}
 
-      {/* Chat Window */}
+      {/* Chat Window. Same override while the keyboard is open: pinned the same 64px above
+          the round button, and shrunk to whatever height still fits above the keyboard and
+          below a small top margin, instead of a fixed 480px that can run off both ends. */}
       {open && (
-        <div className="fixed bottom-40 md:bottom-24 right-4 z-50 w-[350px] max-w-[calc(100vw-2rem)] bg-cream dark:bg-[#1B1714] rounded-none border border-[rgba(59,50,43,0.18)] dark:border-[rgba(241,232,224,0.18)] flex flex-col overflow-hidden" style={{ height: '480px' }}>
+        <div
+          className="fixed bottom-40 md:bottom-24 right-4 z-50 w-[350px] max-w-[calc(100vw-2rem)] bg-cream dark:bg-[#1B1714] rounded-none border border-[rgba(59,50,43,0.18)] dark:border-[rgba(241,232,224,0.18)] flex flex-col overflow-hidden"
+          style={keyboardInset
+            ? { bottom: keyboardInset + 80, height: Math.max(220, Math.min(480, window.innerHeight - keyboardInset - 152)) }
+            : { height: '480px' }}
+        >
           {/* Header */}
           <div className="bg-ink text-cream px-4 py-3 flex items-center gap-3 border-b border-gold/40">
             <div className="w-9 h-9 rounded-full bg-cream/10 border border-gold/40 flex items-center justify-center">
