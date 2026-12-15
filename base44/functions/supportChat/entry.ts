@@ -1,9 +1,18 @@
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.52';
 import { secrets } from 'base44:runtime';
+import { checkRateLimit, requestIp } from '../../shared/rateLimit.js';
 
 const APP_CONTEXT = `You are a helpful support assistant for Khareus, an event vendor marketplace platform based in Ghana. Help only with using Khareus: finding vendors, vendor listings, bookings, messages, reviews, favorites, events, blog, notifications, settings, and vendor administration. Be concise, friendly, and helpful. If you cannot resolve an issue, say: "I can't fully sort this out myself. Would you like me to ask an admin to join this chat?" Do not make up features.`;
 
 const escapeHtml = (value) => String(value || '').replace(/[&<>'"]/g, (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;' }[char]));
+
+// This is called by anyone, signed in or not, so without a limit a script could trigger
+// unlimited metered AI replies or admin-notification emails for free. The numbers below
+// are well above anything a real conversation reaches (the frontend itself only offers
+// the escalate button after 5 user messages, and a person escalates once per chat).
+const MESSAGE_LIMIT = { max: 20, windowMs: 10 * 60 * 1000 };
+const ESCALATE_LIMIT = { max: 3, windowMs: 60 * 60 * 1000 };
+const RATE_LIMITED_REPLY = "I'm getting a lot of messages right now. Please wait a few minutes and try again, or use the Messages section.";
 
 export default async function(req: Request): Promise<Response> {
   try {
@@ -12,8 +21,13 @@ export default async function(req: Request): Promise<Response> {
     const { message, history = [], notifyAdmin, sessionId } = body;
     const isAuthenticated = await base44.auth.isAuthenticated();
     const user = isAuthenticated ? await base44.auth.me() : null;
+    const callerKey = user ? `user:${user.id}` : `ip:${requestIp(req)}`;
 
     if (notifyAdmin) {
+      const escalateLimit = await checkRateLimit(base44.asServiceRole, { key: `supportChat:escalate:${callerKey}`, ...ESCALATE_LIMIT });
+      if (!escalateLimit.allowed) {
+        return Response.json({ error: 'Too many requests. Please try again later.' }, { status: 429, headers: { 'Retry-After': String(escalateLimit.retryAfterSeconds) } });
+      }
       const number = (secrets.get('SUPPORT_WHATSAPP_NUMBER') || '').replace(/\D/g, '');
       const userName = user ? (user.full_name || user.email) : 'Guest';
       const chatSummary = history.slice(-5).map((item) => `${item.role}: ${String(item.content || '').slice(0, 300)}`).join('\n').slice(0, 1200);
@@ -46,6 +60,13 @@ export default async function(req: Request): Promise<Response> {
       }));
 
       return Response.json({ escalated: true, whatsappUrl });
+    }
+
+    const messageLimit = await checkRateLimit(base44.asServiceRole, { key: `supportChat:msg:${callerKey}`, ...MESSAGE_LIMIT });
+    if (!messageLimit.allowed) {
+      // A 200 here (not 429) so the chat shows this specific, friendly reply instead of
+      // the frontend's generic "Something went wrong" catch-all for a failed request.
+      return Response.json({ reply: RATE_LIMITED_REPLY }, { status: 200, headers: { 'Retry-After': String(messageLimit.retryAfterSeconds) } });
     }
 
     const userContext = user
