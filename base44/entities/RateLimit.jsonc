@@ -1,0 +1,31 @@
+{
+  "name": "RateLimit",
+  "type": "object",
+  "properties": {
+    "key": {
+      "type": "string",
+      "description": "What is being limited, e.g. 'supportChat:msg:ip:<ip>' or 'createDiditSession:user:<id>'"
+    },
+    "window_start": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Start of the current counting window"
+    },
+    "count": {
+      "type": "number",
+      "description": "Calls counted in the current window"
+    }
+  },
+  "required": [
+    "key",
+    "window_start",
+    "count"
+  ],
+  "description": "Internal bookkeeping for anti-abuse rate limits on a few functions that are called by signed-out visitors or with no other natural cap (support chat, Ghana Card verification sessions). Only those functions read or write it, using the service role, so there is nothing for any app user to see here.",
+  "rls": {
+    "create": { "user_condition": { "role": "admin" } },
+    "read": { "user_condition": { "role": "admin" } },
+    "update": { "user_condition": { "role": "admin" } },
+    "delete": { "user_condition": { "role": "admin" } }
+  }
+}
