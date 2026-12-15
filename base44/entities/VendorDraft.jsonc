@@ -26,6 +26,27 @@
       "type": "string",
       "format": "date-time",
       "description": "When the form was last changed"
+    },
+    "follow_up_phone": {
+      "type": "string",
+      "description": "Admin-only: a number an admin found for following up (not part of the listing)"
+    },
+    "followed_up_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Admin-only: when an admin last followed up"
+    },
+    "follow_ups": {
+      "type": "array",
+      "description": "Admin-only: follow-up log",
+      "items": {
+        "type": "object",
+        "properties": {
+          "at": { "type": "string", "format": "date-time" },
+          "channel": { "type": "string" },
+          "note": { "type": "string" }
+        }
+      }
     }
   },
   "required": [
