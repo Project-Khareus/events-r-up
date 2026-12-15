@@ -263,7 +263,12 @@ export default function SupportChatBot() {
           className="fixed bottom-40 md:bottom-24 right-4 z-50 w-[350px] max-w-[calc(100vw-2rem)] bg-cream dark:bg-[#1B1714] rounded-none border border-[rgba(59,50,43,0.18)] dark:border-[rgba(241,232,224,0.18)] flex flex-col overflow-hidden"
           style={keyboardInset
             ? { bottom: keyboardInset + 80, height: Math.max(220, Math.min(480, window.innerHeight - keyboardInset - 152)) }
-            : { height: '480px' }}
+            // No gap measured: either no keyboard, or the iPhone app, where Capacitor's Keyboard
+            // plugin (resize: "native") shrinks the whole web view so innerHeight and
+            // visualViewport shrink together and keyboardInset stays 0. Either way the 480px
+            // panel must never be taller than the space between the status bar and the
+            // 160px (bottom-40) it sits above the bottom of the current viewport.
+            : { height: '480px', maxHeight: 'calc(100dvh - 11rem - env(safe-area-inset-top, 0px))' }}
         >
           {/* Header */}
           <div className="bg-ink text-cream px-4 py-3 flex items-center gap-3 border-b border-gold/40">
@@ -352,7 +357,7 @@ export default function SupportChatBot() {
               value={input}
               onChange={e => setInput(e.target.value)}
               placeholder="Ask Kharis anything about Khareus..."
-              className="flex-1 text-sm border border-[rgba(59,50,43,0.18)] dark:border-[rgba(241,232,224,0.18)] rounded-none px-3 py-2 focus:outline-none focus:border-gold bg-linen dark:bg-[#221D19] text-ink dark:text-[#F1E8E0] placeholder:text-ink/40"
+              className="flex-1 text-base md:text-sm border border-[rgba(59,50,43,0.18)] dark:border-[rgba(241,232,224,0.18)] rounded-none px-3 py-2 focus:outline-none focus:border-gold bg-linen dark:bg-[#221D19] text-ink dark:text-[#F1E8E0] placeholder:text-ink/40"
               disabled={loading}
             />
             <button
