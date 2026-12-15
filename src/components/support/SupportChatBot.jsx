@@ -1,9 +1,53 @@
 import React, { useState, useRef, useEffect } from "react";
 import { base44 } from "@/api/base44Client";
 import { Button } from "@/components/ui/button";
-import { MessageCircle, X, Send, Loader2, Bot, User, AlertCircle } from "lucide-react";
+import { MessageCircle, X, Send, Loader2, Bot, User, AlertCircle, MapPin } from "lucide-react";
 import ReactMarkdown from "react-markdown";
+import { Link } from "react-router-dom";
 import SupportWhatsAppLink from "./SupportWhatsAppLink";
+import { formatPrice, getCurrencyByCode } from "@/components/utils/currency";
+
+// A small, clickable result card for a vendor Kharis found for a "find me a photographer"
+// style question — these come straight from supportChat's own real-listing lookup, never
+// from the AI, so what's shown here is always a real, approved listing.
+function ChatVendorResult({ vendor, onNavigate }) {
+  const price = Number.isFinite(vendor.starting_price)
+    ? formatPrice(vendor.starting_price, getCurrencyByCode(vendor.price_currency))
+    : null;
+  return (
+    <Link
+      to={vendor.url}
+      onClick={onNavigate}
+      className="flex items-center gap-2.5 bg-cream dark:bg-[#1B1714] border border-[rgba(59,50,43,0.16)] dark:border-[rgba(241,232,224,0.18)] px-2.5 py-2 hover:border-gold/60 transition-colors"
+    >
+      <div className="w-10 h-10 rounded-full overflow-hidden bg-linen dark:bg-[#221D19] border border-gold/30 flex-shrink-0">
+        {vendor.image_url ? (
+          <img src={vendor.image_url} alt="" className="w-full h-full object-cover" />
+        ) : (
+          <div className="w-full h-full flex items-center justify-center text-sm font-serif text-ink/40 dark:text-[#F1E8E0]/40">
+            {vendor.business_name?.[0]?.toUpperCase()}
+          </div>
+        )}
+      </div>
+      <div className="min-w-0 flex-1">
+        <p className="text-sm font-medium text-ink dark:text-[#F1E8E0] truncate">{vendor.business_name}</p>
+        <div className="flex items-center justify-between gap-2">
+          {vendor.location && (
+            <p className="text-[12px] text-ink/60 dark:text-[#F1E8E0]/60 truncate min-w-0 flex items-center gap-1">
+              <MapPin className="h-3 w-3 shrink-0" />
+              <span className="truncate">{vendor.location}</span>
+            </p>
+          )}
+          {price && (
+            <span className="text-[12px] text-gold-text dark:text-gold-dark font-medium shrink-0 whitespace-nowrap">
+              from {price}
+            </span>
+          )}
+        </div>
+      </div>
+    </Link>
+  );
+}
 
 export default function SupportChatBot() {
   const [open, setOpen] = useState(false);
@@ -111,7 +155,7 @@ export default function SupportChatBot() {
       });
 
       const reply = data.reply || "Sorry, I couldn't process that. Please try again.";
-      setMessages(prev => [...prev, { role: "assistant", content: reply }]);
+      setMessages(prev => [...prev, { role: "assistant", content: reply, vendors: data.vendors || [] }]);
 
       // Show the WhatsApp handoff whenever the assistant cannot resolve the request.
       const normalizedReply = reply.toLowerCase();
@@ -213,9 +257,18 @@ export default function SupportChatBot() {
                     : "bg-linen dark:bg-[#221D19] text-ink dark:text-[#F1E8E0] border border-[rgba(59,50,43,0.14)] dark:border-[rgba(241,232,224,0.16)]"
                 }`}>
                   {msg.role === "assistant" ? (
-                    <ReactMarkdown className="prose prose-sm max-w-none [&>p]:m-0 [&>*:first-child]:mt-0 [&>*:last-child]:mb-0">
-                      {msg.content}
-                    </ReactMarkdown>
+                    <>
+                      <ReactMarkdown className="prose prose-sm max-w-none [&>p]:m-0 [&>*:first-child]:mt-0 [&>*:last-child]:mb-0">
+                        {msg.content}
+                      </ReactMarkdown>
+                      {msg.vendors?.length > 0 && (
+                        <div className="mt-2 space-y-1.5">
+                          {msg.vendors.map((vendor) => (
+                            <ChatVendorResult key={vendor.id} vendor={vendor} onNavigate={() => setOpen(false)} />
+                          ))}
+                        </div>
+                      )}
+                    </>
                   ) : (
                     <p>{msg.content}</p>
                   )}
