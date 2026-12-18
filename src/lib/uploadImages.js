@@ -1,4 +1,5 @@
 import { base44 } from "@/api/base44Client";
+import { reportUploadFailure } from "@/lib/uploadFailureLog";
 
 // Phone photos are often 4–12 MB, and many Android and iPhone cameras save them as
 // HEIC, which most browsers can't display (they show as blank tiles). Every image is
@@ -79,14 +80,38 @@ async function uploadOnce(file) {
   return file_url;
 }
 
-/** Prepares and uploads one image, retrying the upload once. Returns its URL. */
-export async function uploadImage(file) {
-  const prepared = await prepareImage(file);
+// Throws an Error tagged with `stage` ("prepare" or "upload") so a failure can be recorded.
+async function uploadImageRaw(file) {
+  let prepared;
   try {
-    return await uploadOnce(prepared);
-  } catch {
-    await new Promise((resolve) => setTimeout(resolve, 1200));
-    return uploadOnce(prepared);
+    prepared = await prepareImage(file);
+  } catch (error) {
+    error.stage = "prepare";
+    throw error;
+  }
+  try {
+    try {
+      return await uploadOnce(prepared);
+    } catch {
+      await new Promise((resolve) => setTimeout(resolve, 1200));
+      return await uploadOnce(prepared);
+    }
+  } catch (error) {
+    error.stage = "upload";
+    throw error;
+  }
+}
+
+/**
+ * Prepares and uploads one image, retrying the upload once. Returns its URL.
+ * `context` says where it was uploaded from; a failure is recorded under it (UploadFailure).
+ */
+export async function uploadImage(file, { context } = {}) {
+  try {
+    return await uploadImageRaw(file);
+  } catch (error) {
+    reportUploadFailure({ context, stage: error.stage, file, error, batchSize: 1, batchFailed: 1 });
+    throw error;
   }
 }
 
@@ -94,12 +119,13 @@ export async function uploadImage(file) {
  * Uploads several images a few at a time. onUploaded(url, index) runs as each one
  * finishes, so the caller can show it straight away; onProgress(done, total) after
  * each attempt. Resolves to { urls, failed } where failed lists the file names
- * that didn't make it.
+ * that didn't make it. Every failure is also recorded under `context` (UploadFailure).
  */
-export async function uploadImages(files, { onUploaded, onProgress } = {}) {
+export async function uploadImages(files, { onUploaded, onProgress, context } = {}) {
   const list = Array.from(files);
   const urls = new Array(list.length).fill(null);
   const failed = [];
+  const failures = [];
   let next = 0;
   let done = 0;
 
@@ -107,12 +133,13 @@ export async function uploadImages(files, { onUploaded, onProgress } = {}) {
     while (next < list.length) {
       const index = next++;
       try {
-        const url = await uploadImage(list[index]);
+        const url = await uploadImageRaw(list[index]);
         urls[index] = url;
         onUploaded?.(url, index);
       } catch (error) {
         console.error("Image upload failed:", list[index]?.name, error);
         failed.push(list[index]?.name || `Photo ${index + 1}`);
+        failures.push({ file: list[index], error });
       }
       done += 1;
       onProgress?.(done, list.length);
@@ -120,5 +147,8 @@ export async function uploadImages(files, { onUploaded, onProgress } = {}) {
   };
 
   await Promise.all(Array.from({ length: Math.min(CONCURRENCY, list.length) }, worker));
+  // Recorded once the batch is done, so each row can say how many of the batch failed.
+  failures.forEach(({ file, error }) =>
+    reportUploadFailure({ context, stage: error.stage, file, error, batchSize: list.length, batchFailed: failures.length }));
   return { urls: urls.filter(Boolean), failed };
 }
