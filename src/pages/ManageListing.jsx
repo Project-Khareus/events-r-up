@@ -12,6 +12,7 @@ import { differenceInDays, differenceInHours, parseISO, isPast } from "date-fns"
 import { getVendorUrl } from "../utils/vendorUrl";
 import { canShowPaidPlans } from "@/lib/nativeApp";
 import GhanaCardVerifyBanner, { needsGhanaCardVerification } from "../components/vendor/GhanaCardVerifyBanner";
+import AddMorePhotosBanner from "../components/vendor/AddMorePhotosBanner";
 
 export default function ManageListing() {
   const navigate = useNavigate();
@@ -186,6 +187,8 @@ export default function ManageListing() {
                 onVerified={handleVerificationResult}
                 autoOpen={autoVerifyId === vendor.id} />
               }
+
+                  {vendor.status !== 'rejected' && <AddMorePhotosBanner vendor={vendor} />}
 
                   {vendor.has_pending_changes &&
               <Badge variant="outline" className="mb-3 text-orange-600 border-orange-300">

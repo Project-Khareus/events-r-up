@@ -15,6 +15,8 @@ import { CURRENCY_OPTIONS } from "@/components/utils/currency";
 import MultiLocationInput from "@/components/vendor/MultiLocationInput";
 import { getVendorLocations, locationFields } from "@/components/utils/vendorLocations";
 import { uploadImage, uploadImages } from "@/lib/uploadImages";
+import { listingPhotoCount, MIN_LISTING_PHOTOS } from "@/lib/listingPhotos";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 
 const COMMON_SERVICES = [
   "Photography", "Videography", "Catering", "DJ Services", "Live Band",
@@ -30,6 +32,9 @@ export default function StepMedia({ formData, setFormData, onNext, onBack }) {
   const [galleryProgress, setGalleryProgress] = useState(null);
   const [videoUploading, setVideoUploading] = useState(false);
   const [serviceInput, setServiceInput] = useState("");
+  const [fewPhotosOpen, setFewPhotosOpen] = useState(false);
+  const photoCount = listingPhotoCount(formData);
+  const photosShort = MIN_LISTING_PHOTOS - photoCount;
 
   const handleMainImageUpload = async (e) => {
     const file = e.target.files?.[0];
@@ -38,7 +43,7 @@ export default function StepMedia({ formData, setFormData, onNext, onBack }) {
     if (!file) return;
     setImageUploading(true);
     try {
-      const url = await uploadImage(file);
+      const url = await uploadImage(file, { context: "vendor_cover" });
       setFormData((prev) => ({ ...prev, image_url: url }));
       toast.success("Image uploaded!");
     } catch (error) {
@@ -58,6 +63,7 @@ export default function StepMedia({ formData, setFormData, onNext, onBack }) {
       const { urls, failed } = await uploadImages(files, {
         onUploaded: (url) => setFormData((prev) => ({ ...prev, gallery_images: [...(prev.gallery_images || []), url] })),
         onProgress: (done, total) => setGalleryProgress({ done, total }),
+        context: "vendor_gallery",
       });
       if (failed.length === 0) {
         toast.success(`${urls.length} photo${urls.length === 1 ? "" : "s"} uploaded!`);
@@ -156,6 +162,11 @@ export default function StepMedia({ formData, setFormData, onNext, onBack }) {
 
           <div>
             <p className={`${LABEL} mb-2`}>Portfolio gallery</p>
+            <p className={`text-[11.5px] mb-2 ${photosShort > 0 ? "text-gold-text dark:text-gold-dark" : "text-[rgba(59,50,43,0.6)] dark:text-[rgba(241,232,224,0.6)]"}`}>
+              {photosShort > 0
+                ? `${photoCount} of ${MIN_LISTING_PHOTOS} photos. Add ${photosShort} more so customers can see your work.`
+                : `${photoCount} photos added. Nice.`}
+            </p>
             <div className={DROP}>
               <div className="grid grid-cols-3 gap-2 mb-3">
                 {(formData.gallery_images || []).map((url, i) => (
@@ -298,9 +309,29 @@ export default function StepMedia({ formData, setFormData, onNext, onBack }) {
             toast.error("Please upload a main business image before continuing.");
             return;
           }
+          // Asked, not required: some businesses really do have only a logo to show.
+          if (photoCount < MIN_LISTING_PHOTOS) {
+            setFewPhotosOpen(true);
+            return;
+          }
           onNext();
         }} className={BTN_PRIMARY}>Next <ArrowRight className="h-4 w-4" /></button>
       </div>
+
+      <Dialog open={fewPhotosOpen} onOpenChange={setFewPhotosOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Add a few more photos?</DialogTitle>
+            <DialogDescription>
+              {`Your listing has ${photoCount} photo${photoCount === 1 ? "" : "s"}. Listings with at least ${MIN_LISTING_PHOTOS} photos give customers a much better idea of your work. You can also add more later from My Listings.`}
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter className="gap-2 sm:gap-0">
+            <button type="button" className={BTN_GHOST} onClick={() => { setFewPhotosOpen(false); onNext(); }}>Continue anyway</button>
+            <button type="button" className={BTN_PRIMARY} onClick={() => setFewPhotosOpen(false)}>Add more photos</button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

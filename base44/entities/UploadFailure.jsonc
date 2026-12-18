@@ -1,0 +1,77 @@
+{
+  "name": "UploadFailure",
+  "type": "object",
+  "properties": {
+    "user_id": {
+      "type": "string",
+      "description": "The signed-in user who tried to upload"
+    },
+    "context": {
+      "type": "string",
+      "description": "Where the upload was attempted, e.g. 'vendor_gallery' or 'vendor_cover'"
+    },
+    "stage": {
+      "type": "string",
+      "enum": [
+        "prepare",
+        "upload"
+      ],
+      "description": "'prepare' = the photo couldn't be read or converted in the browser; 'upload' = the upload to Base44 failed (after one retry)"
+    },
+    "file_name": {
+      "type": "string"
+    },
+    "file_type": {
+      "type": "string"
+    },
+    "file_size": {
+      "type": "number",
+      "description": "Size in bytes of the file the user picked"
+    },
+    "batch_size": {
+      "type": "number",
+      "description": "How many photos were picked together"
+    },
+    "batch_failed": {
+      "type": "number",
+      "description": "How many of that batch failed"
+    },
+    "error_message": {
+      "type": "string",
+      "maxLength": 500
+    },
+    "online": {
+      "type": "boolean",
+      "description": "navigator.onLine when it failed"
+    },
+    "user_agent": {
+      "type": "string",
+      "maxLength": 300
+    }
+  },
+  "required": [
+    "context",
+    "stage"
+  ],
+  "description": "One row per photo that failed to prepare or upload, written by the browser on a best-effort basis. Lets an admin tell 'the upload failed' apart from 'the vendor only added one photo'. No row for a listing means no failure was reported, not proof that none happened (for example if the tab was closed or the connection was down).",
+  "rls": {
+    "create": {
+      "data.user_id": "{{user.id}}"
+    },
+    "read": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

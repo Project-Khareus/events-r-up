@@ -68,7 +68,11 @@ export default function VendorForm({ initialData, onSubmit, isSubmitting, submit
   // New listings start from the draft saved on this device, if any
   const [localDraft] = useState(() => (isEditMode ? null : readLocalDraft()));
   const [formData, setFormData] = useState(() => (localDraft ? { ...DEFAULT_FORM_DATA, ...localDraft.data } : DEFAULT_FORM_DATA));
-  const [step, setStep] = useState(() => localDraft?.step || 0);
+  // "Add more photos" links from My Listings open an existing listing straight on the photos step.
+  const [step, setStep] = useState(() => {
+    if (isEditMode) return new URLSearchParams(window.location.search).get("step") === "media" ? 1 : 0;
+    return localDraft?.step || 0;
+  });
 
   // Account draft: checked once before anything is saved, so a newer draft from another
   // device isn't overwritten by this device's older one.
