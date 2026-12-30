@@ -4,7 +4,8 @@ import EventTypePage from '../components/marketplace/EventTypePage';
 const CATEGORIES = [
   { name: "Caskets", id: "caskets" },
   { name: "Catering & Drinks", id: "catering_drinks" },
-  { name: "Décor & Logistics Setup", id: "decor_logistics" },
+  { name: "Décor", id: "decor_logistics" },
+  { name: "Logistics", id: "logistics" },
   { name: "Wreaths", id: "wreaths" },
   { name: "Car Rentals", id: "car_rentals" },
   { name: "Others", id: "others" },

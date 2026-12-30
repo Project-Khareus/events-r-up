@@ -13,7 +13,7 @@ import CategoryViewBreakdown from "../components/analytics/CategoryViewBreakdown
 
 const CATEGORY_LABELS = {
   event_planner: "Event Planner", bridal_fashion: "Fashion & Accessories", beauty_personal_care: "Beauty & Personal Care",
-  decor_logistics: "Décor & Logistics", event_grounds: "Event Venues", photography_videography: "Photo & Video",
+  decor_logistics: "Décor", logistics: "Logistics", event_grounds: "Event Venues", photography_videography: "Photo & Video",
   design_creatives: "Design", catering: "Catering", jewellery: "Jewellery", honeymoon_packages: "Honeymoon",
   music_karaoke_mc: "Music & MC", car_rentals: "Car Rentals", social_media_support: "Social Media",
   ushers: "Ushers", dance_tutorials: "Dance Tutorials", rent_a_team: "Rent-a-Team",

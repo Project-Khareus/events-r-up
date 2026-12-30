@@ -13,7 +13,8 @@ export const OCCASIONS = [
     categories: [
       { name: "Photography & Videography", id: "photography_videography" },
       { name: "Catering", id: "catering" },
-      { name: "Décor & Logistics", id: "decor_logistics" },
+      { name: "Décor", id: "decor_logistics" },
+      { name: "Logistics", id: "logistics" },
       { name: "Event Grounds", id: "event_grounds" },
       { name: "Gifts", id: "gifts" },
     ],
@@ -56,7 +57,8 @@ export const OCCASIONS = [
     categories: [
       { name: "Caskets", id: "caskets" },
       { name: "Catering & Drinks", id: "catering_drinks" },
-      { name: "Décor & Logistics", id: "decor_logistics" },
+      { name: "Décor", id: "decor_logistics" },
+      { name: "Logistics", id: "logistics" },
     ],
   },
 ];

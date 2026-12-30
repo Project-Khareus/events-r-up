@@ -9,7 +9,7 @@ import { getVendorLocations, formatVendorLocationsShort } from "@/components/uti
 const CATEGORY_LABELS = {
   bridal_fashion: "Bridal Fashion",
   beauty_personal_care: "Beauty",
-  decor_logistics: "Décor & Logistics",
+  decor_logistics: "Décor", logistics: "Logistics",
   event_grounds: "Venues",
   photography_videography: "Photo & Video",
   design_creatives: "Design",

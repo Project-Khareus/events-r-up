@@ -33,7 +33,7 @@ export const EVENT_TYPE_LABELS = {
 
 export const CATEGORY_LABELS = {
   event_planner: "Event Planner", bridal_fashion: "Fashion & Accessories",
-  beauty_personal_care: "Beauty & Personal Care", decor_logistics: "Décor & Logistics Setup",
+  beauty_personal_care: "Beauty & Personal Care", decor_logistics: "Décor", logistics: "Logistics",
   event_grounds: "Event Grounds", photography_videography: "Photography & Videography",
   design_creatives: "Design & Creatives", catering: "Catering", jewellery: "Jewellery",
   honeymoon_packages: "Honeymoon Packages", music_karaoke_mc: "Music / Karaoke / MCs",

@@ -10,7 +10,7 @@ const CATEGORY_LABELS = {
   event_planner: "Event Planner",
   bridal_fashion: "Bridal Fashion",
   beauty_personal_care: "Beauty",
-  decor_logistics: "Décor & Logistics",
+  decor_logistics: "Décor", logistics: "Logistics",
   event_grounds: "Event Grounds",
   photography_videography: "Photo & Video",
   design_creatives: "Design",

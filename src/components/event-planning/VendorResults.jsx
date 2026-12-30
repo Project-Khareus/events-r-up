@@ -68,7 +68,7 @@ export default function VendorResults({ eventType, location, budget, selectedCat
     event_planner: "Event Planner",
     bridal_fashion: "Bridal Fashion & Accessories",
     beauty_personal_care: "Make-Up Artists",
-    decor_logistics: "Décor & Logistics Setup",
+    decor_logistics: "Décor", logistics: "Logistics",
     event_grounds: "Event Grounds",
     photography_videography: "Photography & Videography",
     design_creatives: "Design & Creatives",

@@ -12,7 +12,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 const CATEGORY_LABELS = {
   bridal_fashion: "Bridal Fashion & Accessories",
   beauty_personal_care: "Beauty & Personal Care",
-  decor_logistics: "Décor & Logistics Setup",
+  decor_logistics: "Décor", logistics: "Logistics",
   event_grounds: "Event Grounds",
   photography_videography: "Photography & Videography",
   design_creatives: "Design & Creatives",

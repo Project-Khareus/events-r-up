@@ -37,7 +37,7 @@ function getVendorImages(vendor) {
 
 const CATEGORY_LABELS = {
   event_planner: 'event planning', bridal_fashion: 'bridal fashion & accessories',
-  beauty_personal_care: 'beauty & personal care', decor_logistics: 'décor & event setup',
+  beauty_personal_care: 'beauty & personal care', decor_logistics: 'decor', logistics: 'logistics',
   event_grounds: 'event venues', photography_videography: 'photography & videography',
   design_creatives: 'design & creatives', catering: 'catering', jewellery: 'jewellery',
   honeymoon_packages: 'honeymoon packages', music_karaoke_mc: 'music, DJ & MC services',

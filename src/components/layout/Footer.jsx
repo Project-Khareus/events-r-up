@@ -11,7 +11,8 @@ const EVENT_MENUS = [
     categories: [
       { name: "Bridal Fashion & Accessories", id: "bridal_fashion" },
       { name: "Make-Up Artists", id: "beauty_personal_care" },
-      { name: "Décor & Logistics Setup", id: "decor_logistics" },
+      { name: "Décor", id: "decor_logistics" },
+      { name: "Logistics", id: "logistics" },
       { name: "Event Grounds", id: "event_grounds" },
       { name: "Photography & Videography", id: "photography_videography" },
       { name: "Design & Creatives", id: "design_creatives" },
@@ -31,7 +32,8 @@ const EVENT_MENUS = [
     categories: [
       { name: "Event Grounds", id: "event_grounds" },
       { name: "Make-Up Artists", id: "beauty_personal_care" },
-      { name: "Décor & Logistics Setup", id: "decor_logistics" },
+      { name: "Décor", id: "decor_logistics" },
+      { name: "Logistics", id: "logistics" },
       { name: "Photography & Videography", id: "photography_videography" },
       { name: "Design & Creatives", id: "design_creatives" },
       { name: "Catering", id: "catering" },
@@ -48,7 +50,8 @@ const EVENT_MENUS = [
       { name: "Car Rentals", id: "car_rentals" },
       { name: "Rapporteur Services", id: "rapporteur_services" },
       { name: "Music / MC", id: "music_karaoke_mc" },
-      { name: "Décor & Logistics Setup", id: "decor_logistics" },
+      { name: "Décor", id: "decor_logistics" },
+      { name: "Logistics", id: "logistics" },
     ]
   },
   {
@@ -56,7 +59,8 @@ const EVENT_MENUS = [
     categories: [
       { name: "Caskets", id: "caskets" },
       { name: "Catering & Drinks", id: "catering_drinks" },
-      { name: "Décor & Logistics Setup", id: "decor_logistics" },
+      { name: "Décor", id: "decor_logistics" },
+      { name: "Logistics", id: "logistics" },
       { name: "Wreaths", id: "wreaths" },
       { name: "Car Rentals", id: "car_rentals" },
       { name: "Others", id: "others" },

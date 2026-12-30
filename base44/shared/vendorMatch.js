@@ -6,7 +6,7 @@
 
 export const CATEGORY_LABELS = {
   event_planner: "Event Planners", bridal_fashion: "Fashion & Accessories",
-  beauty_personal_care: "Beauty & Personal Care", decor_logistics: "Décor & Logistics",
+  beauty_personal_care: "Beauty & Personal Care", decor_logistics: "Décor", logistics: "Logistics",
   event_grounds: "Event Grounds", photography_videography: "Photography & Videography",
   design_creatives: "Design & Creatives", catering: "Catering", jewellery: "Jewellery",
   honeymoon_packages: "Honeymoon Packages", music_karaoke_mc: "Music / Karaoke / MCs",
@@ -23,7 +23,8 @@ const CATEGORY_SYNONYMS = {
   event_planner: ["event planner", "wedding planner", "party planner", "planner", "coordinator"],
   bridal_fashion: ["bridal", "wedding dress", "wedding gown", "gown", "tailor", "seamstress", "kente", "aso ebi", "asoebi", "attire", "outfit", "fashion designer"],
   beauty_personal_care: ["makeup", "mua", "hairstylist", "hair stylist", "beautician", "beauty", "spa", "nails", "barber"],
-  decor_logistics: ["decor", "décor", "decoration", "decorator", "tent", "canopy", "backdrop", "balloon", "rigging", "event setup"],
+  decor_logistics: ["decor", "décor", "decoration", "decorator", "tent", "canopy", "backdrop", "balloon"],
+  logistics: ["logistics", "rigging", "event setup", "cooling", "air cooler", "air conditioner", "mist fan", "industrial fan", "standing fan", "fan rental", "fan hire"],
   event_grounds: ["venue", "event ground", "event grounds", "hall for", "garden venue", "event center", "event centre"],
   photography_videography: ["photographer", "photography", "photo shoot", "photoshoot", "videographer", "videography", "cinematography", "drone footage"],
   design_creatives: ["graphic designer", "invitation design", "branding", "stationery", "illustrator"],

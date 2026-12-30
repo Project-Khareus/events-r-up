@@ -8,7 +8,8 @@ const CATEGORIES = [
   { name: "Car Rentals", id: "car_rentals" },
   { name: "Rapporteur Services", id: "rapporteur_services" },
   { name: "Music / MC", id: "music_karaoke_mc" },
-  { name: "Décor & Logistics Setup", id: "decor_logistics" },
+  { name: "Décor", id: "decor_logistics" },
+  { name: "Logistics", id: "logistics" },
 ];
 
 export default function Conference() {

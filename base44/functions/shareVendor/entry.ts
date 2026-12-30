@@ -12,7 +12,7 @@ const DEFAULT_IMAGE = "https://qtrypzzcjebvfcihiynt.supabase.co/storage/v1/objec
 
 const CATEGORY_LABELS: Record<string, string> = {
   event_planner: "Event Planner", bridal_fashion: "Fashion & Accessories",
-  beauty_personal_care: "Beauty & Personal Care", decor_logistics: "Décor & Logistics",
+  beauty_personal_care: "Beauty & Personal Care", decor_logistics: "Décor", logistics: "Logistics",
   event_grounds: "Event Grounds", photography_videography: "Photography & Videography",
   design_creatives: "Design & Creatives", catering: "Catering", jewellery: "Jewellery",
   honeymoon_packages: "Honeymoon Packages", music_karaoke_mc: "Music / Karaoke / MC",
